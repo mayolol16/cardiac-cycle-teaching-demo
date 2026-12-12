@@ -64,4 +64,29 @@ describe('Cardiac Cycle Mathematical Physiology Engine', () => {
     expect(hiCon.metrics.esvMl).toBeLessThan(base.metrics.esvMl);
     expect(hiCon.metrics.efPct).toBeGreaterThan(base.metrics.efPct);
   });
+
+  it('satisfies coupled ODE loop continuity, positive CCW stroke work, ESPVR invariance, and normal valve mutual exclusion', () => {
+    for (const id of Object.keys(CYCLE_CONDITION_CATALOG) as CycleConditionId[]) {
+      const sim = simulateCardiacCycle(getParamsForCondition(id));
+      expect(sim.strokeWorkMmHgMl).toBeGreaterThan(3000);
+
+      for (let i = 0; i < sim.samples.length; i++) {
+        const curr = sim.samples[i];
+        const next = sim.samples[(i + 1) % sim.samples.length];
+        expect(Math.abs(next.lvVolume - curr.lvVolume)).toBeLessThan(6);
+        expect(Math.abs(next.lvPressure - curr.lvPressure)).toBeLessThan(16);
+      }
+    }
+
+    const base = simulateCardiacCycle(getParamsForCondition('normal'));
+    const hiAfter = simulateCardiacCycle({ ...base.params, afterloadFactor: 1.3 });
+    expect(hiAfter.espvr.ees).toBe(base.espvr.ees);
+    expect(hiAfter.metrics.esvMl).toBeGreaterThan(base.metrics.esvMl);
+
+    // Competent normal valves are never simultaneously open
+    const bothOpenCount = base.samples.filter((s) => s.mitralOpen && s.aorticOpen).length;
+    expect(bothOpenCount).toBe(0);
+    expect(base.valveEvents.avoU).toBeGreaterThan(base.valveEvents.mvcU);
+    expect(base.valveEvents.mvoU).toBeGreaterThan(base.valveEvents.avcU);
+  });
 });

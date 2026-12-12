@@ -693,7 +693,7 @@ p {
   border-left-color: var(--accent-teal);
 }
 
-.teaching-callout strong {
+.teaching-callout > strong {
   display: block;
   margin-bottom: 3px;
 }

@@ -614,26 +614,38 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
           </div>
 
           <div className="pill-tabs compact">
-            <button type="button" className="pill-tab" onClick={() => setPhaseU(0.06)}>
-              JVP a-wave (0.06)
+            <button type="button" className="pill-tab" onClick={() => setPhaseU(0.055)}>
+              JVP a-wave (Atrial Kick)
             </button>
-            <button type="button" className="pill-tab" onClick={() => setPhaseU(0.115)}>
-              S1 · Mitral Closes (0.11)
+            <button type="button" className="pill-tab" onClick={() => setPhaseU(normalBaseline.valveEvents.mvcU)}>
+              S1 · Mitral Closes ({normalBaseline.valveEvents.mvcU.toFixed(2)})
             </button>
-            <button type="button" className="pill-tab" onClick={() => setPhaseU(0.145)}>
-              JVP c-wave (0.15)
+            <button
+              type="button"
+              className="pill-tab"
+              onClick={() =>
+                setPhaseU(
+                  Number(((normalBaseline.valveEvents.mvcU + normalBaseline.valveEvents.avoU) * 0.5).toFixed(3))
+                )
+              }
+            >
+              JVP c-wave (IVC Bulge)
             </button>
-            <button type="button" className="pill-tab" onClick={() => setPhaseU(0.185)}>
-              Aortic Opens (0.18)
+            <button type="button" className="pill-tab" onClick={() => setPhaseU(normalBaseline.valveEvents.avoU)}>
+              Aortic Opens ({normalBaseline.valveEvents.avoU.toFixed(2)})
             </button>
-            <button type="button" className="pill-tab" onClick={() => setPhaseU(0.455)}>
-              S2 · Dicrotic Notch (0.45)
+            <button type="button" className="pill-tab" onClick={() => setPhaseU(normalBaseline.valveEvents.avcU)}>
+              S2 · Dicrotic Notch ({normalBaseline.valveEvents.avcU.toFixed(2)})
             </button>
-            <button type="button" className="pill-tab" onClick={() => setPhaseU(0.51)}>
-              JVP v-wave Peak (0.51)
+            <button
+              type="button"
+              className="pill-tab"
+              onClick={() => setPhaseU(Number((normalBaseline.valveEvents.avcU + 0.055).toFixed(3)))}
+            >
+              JVP v-wave Peak
             </button>
-            <button type="button" className="pill-tab" onClick={() => setPhaseU(0.545)}>
-              Mitral Opens (0.54)
+            <button type="button" className="pill-tab" onClick={() => setPhaseU(normalBaseline.valveEvents.mvoU)}>
+              Mitral Opens ({normalBaseline.valveEvents.mvoU.toFixed(2)})
             </button>
           </div>
 

@@ -50,6 +50,8 @@ export interface CycleSample {
   murmurAmp: number; // murmur envelope intensity (0..1)
   mitralOpen: boolean;
   aorticOpen: boolean;
+  mitralFlowMlS: number; // + forward LA -> LV, - MR leak
+  aorticFlowMlS: number; // + forward LV -> Aorta, - AR leak
   soundEvent: 'S1' | 'S2' | 'S3' | 'S4' | null;
 }
 
@@ -86,4 +88,7 @@ export interface CycleSimulation {
     avcU: number;
     mvoU: number;
   };
+  espvr: { ees: number; v0: number };
+  edpvr: { pb: number; a: number; beta: number; v0: number };
+  strokeWorkMmHgMl: number;
 }

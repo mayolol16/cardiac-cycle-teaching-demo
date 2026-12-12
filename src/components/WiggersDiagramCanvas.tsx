@@ -52,7 +52,7 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
 
   const renderWidth = Math.max(containerWidth, beatsCount === 1 ? 580 : 760);
   const totalHeight = 420;
-  const padL = 56;
+  const padL = 74;
   const padR = 16;
   const plotW = renderWidth - padL - padR;
 
@@ -151,7 +151,9 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
 
       ctx.fillStyle = colors.muted;
       ctx.font = '600 10px "JetBrains Mono", monospace';
-      ctx.fillText(`${pVal}`, 22, y + 3);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${pVal}`, padL - 5, y + 3);
+      ctx.textAlign = 'left';
     }
 
     for (const vVal of [50, 100, 150]) {
@@ -161,7 +163,9 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       ctx.lineTo(padL + plotW, y);
       ctx.stroke();
       ctx.fillStyle = colors.muted;
-      ctx.fillText(`${vVal}`, 22, y + 3);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${vVal}`, padL - 5, y + 3);
+      ctx.textAlign = 'left';
     }
 
     // Band divider lines & left vertical labels
@@ -273,20 +277,21 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       { label: 'Aortic Pressure', color: colors.aorta },
       { label: 'LA / JVP', color: colors.la },
     ];
-    let lx = padL + plotW - 265;
     ctx.font = '700 10px Inter, sans-serif';
+    const totalLegendW = legend.reduce((acc, it) => acc + 26 + ctx.measureText(it.label).width, 0);
+    let lx = Math.max(padL + 140, padL + plotW - totalLegendW);
     for (const item of legend) {
       ctx.fillStyle = item.color;
       ctx.fillRect(lx, 7, 10, 4);
       ctx.fillStyle = colors.text;
       ctx.fillText(item.label, lx + 14, 13);
-      lx += 90;
+      lx += 26 + ctx.measureText(item.label).width;
     }
 
     // JVP a, c, v markers on Beat 0 LA trace
     const jvpMarks = [
-      { u: 0.06, txt: 'a' },
-      { u: ve.mvcU + 0.035, txt: 'c' },
+      { u: Math.max(0.03, ve.mvcU - 0.025), txt: 'a' },
+      { u: (ve.mvcU + ve.avoU) * 0.5, txt: 'c' },
       { u: ve.avcU + 0.06, txt: 'v' },
     ];
     ctx.font = '700 10px "JetBrains Mono", monospace';
@@ -302,8 +307,8 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
     ctx.fillStyle = colors.phono;
     ctx.fillText('S1', uToX(0, ve.mvcU + 0.01) - 6, bands.phono.y + 12);
     ctx.fillText('S2', uToX(0, ve.avcU + 0.01) - 6, bands.phono.y + 12);
-    if (simulation.metrics.hasS3) ctx.fillText('S3', uToX(0, 0.625) - 6, bands.phono.y + 12);
-    if (simulation.metrics.hasS4) ctx.fillText('S4', uToX(0, 0.075) - 6, bands.phono.y + 12);
+    if (simulation.metrics.hasS3) ctx.fillText('S3', uToX(0, ve.mvoU + 0.085) - 6, bands.phono.y + 12);
+    if (simulation.metrics.hasS4) ctx.fillText('S4', uToX(0, Math.max(0.035, ve.mvcU - 0.025)) - 6, bands.phono.y + 12);
 
     // Highlight Marker (for Stage 2 Drill)
     if (highlightMarkerU !== null) {

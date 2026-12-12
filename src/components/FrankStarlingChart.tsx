@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { computeFrankStarlingCurve } from '../cycle/physiology';
 import { CycleSimulation } from '../cycle/types';
 
 interface FrankStarlingChartProps {
@@ -10,7 +11,7 @@ interface FrankStarlingChartProps {
 
 /**
  * Interactive Frank-Starling length-tension curve (LV Preload EDV vs. Stroke Volume)
- * with optional live LV Volume Split Bar (EDV = SV + ESV, EF%, CO).
+ * computed directly from the coupled Suga-Sagawa ODE solver across preload sweeps.
  */
 export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
   simulation,
@@ -35,31 +36,24 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
   const edvToX = (v: number) => padL + ((v - edvMin) / (edvMax - edvMin)) * pw;
   const svToY = (s: number) => padT + ph - ((s - svMin) / (svMax - svMin)) * ph;
 
-  // Saturating sarcomere length-tension family anchored near rest (120 mL, 70 mL)
-  const curveSv = (edv: number, mode: 'sympathetic' | 'normal' | 'hfref'): number => {
-    const x = Math.max(0, (edv - 45) / 75); // x = 1.0 at EDV 120 mL
-    if (mode === 'sympathetic') {
-      const sv = 128 * (1 - Math.exp(-1.12 * x));
-      return Math.min(130, sv);
-    }
-    if (mode === 'normal') {
-      const sv = 104 * (1 - Math.exp(-1.12 * x));
-      return Math.min(115, sv);
-    }
-    // HFrEF: flattened slope that plateaus and gently droops on excessive stretch
-    const plateau = 78 * (1 - Math.exp(-0.92 * x));
-    const overstretch = Math.max(0, edv - 165) * 0.16;
-    return Math.max(20, plateau - overstretch);
-  };
+  // Sweep real ODE curves at 3 inotropic states
+  const curves = useMemo(
+    () => ({
+      sympathetic: computeFrankStarlingCurve(1.35),
+      normal: computeFrankStarlingCurve(1.0),
+      hfref: computeFrankStarlingCurve(0.46),
+    }),
+    []
+  );
 
-  const buildCurvePath = (mode: 'sympathetic' | 'normal' | 'hfref') => {
-    const pts: string[] = [];
-    for (let edv = 65; edv <= 190; edv += 5) {
-      const sv = curveSv(edv, mode);
-      pts.push(`${pts.length === 0 ? 'M' : 'L'} ${edvToX(edv).toFixed(1)} ${svToY(sv).toFixed(1)}`);
-    }
-    return pts.join(' ');
-  };
+  const toPath = (pts: Array<{ edvMl: number; svMl: number }>) =>
+    pts
+      .map((p, idx) => {
+        const cx = edvToX(Math.max(edvMin, Math.min(edvMax, p.edvMl)));
+        const cy = svToY(Math.max(svMin, Math.min(svMax, p.svMl)));
+        return `${idx === 0 ? 'M' : 'L'} ${cx.toFixed(1)} ${cy.toFixed(1)}`;
+      })
+      .join(' ');
 
   const { edvMl, esvMl, svMl, efPct, coLMin, hrBpm } = simulation.metrics;
   const clampedEdv = Math.max(edvMin, Math.min(edvMax, edvMl));
@@ -70,6 +64,14 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
   const svSharePct = edvMl > 0 ? Math.max(8, Math.min(92, (svMl / edvMl) * 100)) : 58;
   const esvSharePct = 100 - svSharePct;
 
+  const symMid = curves.sympathetic[Math.floor(curves.sympathetic.length * 0.45)];
+  const normEnd = curves.normal[curves.normal.length - 1];
+  const hfEnd = curves.hfref[curves.hfref.length - 1];
+
+  // Keep operating dot coordinate label clear of top edge or right border
+  const tagX = Math.min(padL + pw - 38, Math.max(padL + 38, dotX));
+  const tagY = dotY < padT + 30 ? dotY + 17 : dotY - 10;
+
   return (
     <div style={{ width: '100%' }}>
       <svg
@@ -78,7 +80,7 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
         height={Math.round(size * (h / w))}
         className="pv-loop-svg"
         role="img"
-        aria-label="Frank-Starling Curve relating Left Ventricular EDV Preload to Stroke Volume"
+        aria-label="ODE-computed Frank-Starling Curve relating LV Preload EDV to Stroke Volume"
       >
         {/* Grid lines */}
         {[80, 120, 160].map((v) => (
@@ -132,34 +134,53 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
         <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.4" />
         <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.4" />
 
-        {/* Three Contractility / Starling Curves */}
-        <path d={buildCurvePath('sympathetic')} fill="none" stroke="#0D9488" strokeWidth="2.1" strokeDasharray="5 3" />
-        <path d={buildCurvePath('normal')} fill="none" stroke="#2563EB" strokeWidth="2.6" />
-        <path d={buildCurvePath('hfref')} fill="none" stroke="#D97706" strokeWidth="2.1" strokeDasharray="4 3" />
+        {/* Three ODE-computed Frank-Starling Curves */}
+        <path d={toPath(curves.sympathetic)} fill="none" stroke="#0D9488" strokeWidth="2.1" strokeDasharray="5 3" />
+        <path d={toPath(curves.normal)} fill="none" stroke="#2563EB" strokeWidth="2.6" />
+        <path d={toPath(curves.hfref)} fill="none" stroke="#D97706" strokeWidth="2.1" strokeDasharray="4 3" />
 
-        {/* Curve Labels */}
-        <text x={edvToX(158)} y={svToY(curveSv(158, 'sympathetic')) - 6} fontSize="8.5" fontWeight="700" fill="#0D9488" textAnchor="middle">
+        {/* Well-separated curve labels */}
+        <text
+          x={edvToX(symMid.edvMl) - 6}
+          y={svToY(symMid.svMl) - 8}
+          fontSize="8.3"
+          fontWeight="700"
+          fill="#0D9488"
+          textAnchor="end"
+        >
           ↑ Inotropy
         </text>
-        <text x={edvToX(166)} y={svToY(curveSv(166, 'normal')) - 6} fontSize="8.5" fontWeight="700" fill="#2563EB" textAnchor="middle">
+        <text
+          x={edvToX(Math.min(186, normEnd.edvMl))}
+          y={svToY(normEnd.svMl) - 7}
+          fontSize="8.3"
+          fontWeight="700"
+          fill="#2563EB"
+          textAnchor="end"
+        >
           Normal
         </text>
-        <text x={edvToX(168)} y={svToY(curveSv(168, 'hfref')) + 12} fontSize="8.5" fontWeight="700" fill="#D97706" textAnchor="middle">
+        <text
+          x={edvToX(Math.min(186, hfEnd.edvMl))}
+          y={svToY(hfEnd.svMl) + 12}
+          fontSize="8.3"
+          fontWeight="700"
+          fill="#D97706"
+          textAnchor="end"
+        >
           Heart Failure
         </text>
 
         {/* Normal Resting Dot */}
         {normalBaseline && (
-          <g>
-            <circle
-              cx={edvToX(normalBaseline.metrics.edvMl)}
-              cy={svToY(normalBaseline.metrics.svMl)}
-              r="4.2"
-              fill="#64748B"
-              stroke="#FFFFFF"
-              strokeWidth="1.4"
-            />
-          </g>
+          <circle
+            cx={edvToX(normalBaseline.metrics.edvMl)}
+            cy={svToY(normalBaseline.metrics.svMl)}
+            r="4.2"
+            fill="#64748B"
+            stroke="#FFFFFF"
+            strokeWidth="1.4"
+          />
         )}
 
         {/* Active Operating Point Drop-lines & Marker */}
@@ -167,8 +188,8 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
         <line x1={padL} y1={dotY} x2={dotX} y2={dotY} stroke="#DC2626" strokeWidth="1.1" strokeDasharray="3 3" opacity="0.65" />
         <circle cx={dotX} cy={dotY} r="6.5" fill="#DC2626" stroke="#FFFFFF" strokeWidth="2" />
         <text
-          x={Math.min(padL + pw - 36, Math.max(padL + 36, dotX))}
-          y={Math.max(padT + 12, dotY - 10)}
+          x={tagX}
+          y={tagY}
           fontSize="8.5"
           fontWeight="800"
           fill="#DC2626"
@@ -180,7 +201,7 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
 
         {/* Title & Axis Captions */}
         <text x={padL + pw / 2} y={13} fontSize="10" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
-          Frank-Starling Law (Preload vs. Stroke Volume)
+          Frank-Starling Law (ODE Preload Sweep)
         </text>
         <text x={padL + pw / 2} y={h - 6} fontSize="9.8" fontWeight="700" fill="var(--text, #0F172A)" textAnchor="middle">
           Preload / LV EDV (mL)

@@ -20,6 +20,153 @@ function smoothStep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/**
+ * Suga-Sagawa normalized double-Hill time-varying LV elastance e(tau), tau in [0, 1].
+ */
+function rawDoubleHill(tau: number): number {
+  const m1 = 1.9;
+  const m2 = 21.9;
+  const t1 = 0.24;
+  const t2 = 0.37;
+  const a = Math.pow(tau / t1, m1);
+  const b = Math.pow(tau / t2, m2);
+  return (a / (1 + a)) * (1 / (1 + b));
+}
+
+const DOUBLE_HILL_PEAK = (() => {
+  let maxVal = 0;
+  for (let i = 0; i < 1000; i++) {
+    maxVal = Math.max(maxVal, rawDoubleHill(i / 1000));
+  }
+  return maxVal || 1;
+})();
+
+function lvActivation(u: number): number {
+  const tau = ((u - 0.105) % 1 + 1) % 1;
+  return rawDoubleHill(tau) / DOUBLE_HILL_PEAK;
+}
+
+/** Smooth raised-cosine atrial elastance centered in atrial systole (u = 0.068). */
+function laActivation(u: number): number {
+  let d = Math.abs(u - 0.068);
+  if (d > 0.5) d = 1 - d;
+  if (d >= 0.055) return 0;
+  return 0.5 * (1 + Math.cos((Math.PI * d) / 0.055));
+}
+
+interface OdeCircuitConfig {
+  pPv: number; // pulmonary venous source pressure (mmHg)
+  rPv: number; // pulmonary venous inflow resistance (mmHg*s/mL)
+  ees: number; // LV end-systolic elastance E_es (mmHg/mL)
+  v0: number; // LV unstressed volume V_0 (mL)
+  pb: number; // EDPVR baseline pressure offset (mmHg)
+  aEd: number; // EDPVR passive exponential coefficient (mmHg)
+  betaEd: number; // EDPVR diastolic stiffness exponent (1/mL)
+  rSys: number; // systemic vascular resistance (mmHg*s/mL)
+  cAo: number; // arterial compliance (mL/mmHg)
+  zc: number; // characteristic aortic impedance (mmHg*s/mL)
+  rMvFwd: number; // forward mitral resistance
+  rMvReg: number; // backward mitral leak resistance (1e9 = competent)
+  rAvFwd: number; // forward aortic resistance
+  rAvReg: number; // backward aortic leak resistance (1e9 = competent)
+  eLaMin: number; // passive LA elastance
+  eLaMax: number; // peak active LA elastance
+  vLa0: number; // LA unstressed volume
+}
+
+const BASE_CIRCUIT: OdeCircuitConfig = {
+  pPv: 8.6,
+  rPv: 0.015,
+  ees: 2.55,
+  v0: 10,
+  pb: 1.5,
+  aEd: 0.9,
+  betaEd: 0.0195,
+  rSys: 0.98,
+  cAo: 1.75,
+  zc: 0.042,
+  rMvFwd: 0.008,
+  rMvReg: 1e9,
+  rAvFwd: 0.007,
+  rAvReg: 1e9,
+  eLaMin: 0.16,
+  eLaMax: 0.34,
+  vLa0: 10,
+};
+
+function getCircuitForCondition(cid: CycleConditionId): OdeCircuitConfig {
+  switch (cid) {
+    case 'normal':
+      return { ...BASE_CIRCUIT };
+    case 'high_preload':
+      return { ...BASE_CIRCUIT, pPv: 14.5, ees: 2.58, rSys: 0.9 };
+    case 'high_afterload':
+      return { ...BASE_CIRCUIT, rSys: 1.48, pPv: 9.2 };
+    case 'high_contractility':
+      return { ...BASE_CIRCUIT, ees: 3.55, pPv: 8.6, rSys: 0.78 };
+    case 'aortic_stenosis':
+      return {
+        ...BASE_CIRCUIT,
+        pPv: 12.2,
+        ees: 2.85,
+        rAvFwd: 0.148,
+        rSys: 0.9,
+        cAo: 1.85,
+        betaEd: 0.0235,
+      };
+    case 'mitral_regurgitation':
+      return {
+        ...BASE_CIRCUIT,
+        pPv: 16.8,
+        ees: 2.52,
+        rMvReg: 0.175,
+        rSys: 1.18,
+        cAo: 1.65,
+        eLaMin: 0.27,
+        eLaMax: 0.48,
+      };
+    case 'aortic_regurgitation':
+      return {
+        ...BASE_CIRCUIT,
+        pPv: 12.2,
+        ees: 2.75,
+        rAvReg: 0.24,
+        rSys: 1.04,
+        cAo: 1.12,
+      };
+    case 'mitral_stenosis':
+      return {
+        ...BASE_CIRCUIT,
+        pPv: 22.0,
+        ees: 2.6,
+        rMvFwd: 0.155,
+        rSys: 1.16,
+        cAo: 1.75,
+        eLaMin: 0.24,
+        eLaMax: 0.48,
+      };
+    case 'hfref':
+      return {
+        ...BASE_CIRCUIT,
+        pPv: 13.8,
+        ees: 1.08,
+        rSys: 0.88,
+        cAo: 1.75,
+        betaEd: 0.0175,
+      };
+    case 'hfpef':
+      return {
+        ...BASE_CIRCUIT,
+        pPv: 18.8,
+        ees: 2.95,
+        rSys: 1.24,
+        cAo: 1.65,
+        aEd: 1.18,
+        betaEd: 0.0305,
+      };
+  }
+}
+
 export function getParamsForCondition(conditionId: CycleConditionId): HemodynamicParams {
   switch (conditionId) {
     case 'normal':
@@ -37,7 +184,7 @@ export function getParamsForCondition(conditionId: CycleConditionId): Hemodynami
     case 'hfpef':
       return { conditionId, hrBpm: 78, preloadFactor: 0.88, afterloadFactor: 1.16, contractilityFactor: 1.02 };
     case 'high_preload':
-      return { conditionId, hrBpm: 76, preloadFactor: 1.30, afterloadFactor: 1.0, contractilityFactor: 1.02 };
+      return { conditionId, hrBpm: 76, preloadFactor: 1.3, afterloadFactor: 1.0, contractilityFactor: 1.02 };
     case 'high_afterload':
       return { conditionId, hrBpm: 72, preloadFactor: 1.0, afterloadFactor: 1.32, contractilityFactor: 1.0 };
     case 'high_contractility':
@@ -45,6 +192,25 @@ export function getParamsForCondition(conditionId: CycleConditionId): Hemodynami
   }
 }
 
+/** Evaluates passive LV end-diastolic pressure-volume relation: P = P_b + A * (exp(beta * (V - V0)) - 1). */
+export function evaluateEdpvrPressure(edpvr: { pb: number; a: number; beta: number; v0: number }, volumeMl: number): number {
+  const excess = Math.max(0, Math.min(240, volumeMl - edpvr.v0));
+  return edpvr.pb + edpvr.a * (Math.exp(edpvr.beta * excess) - 1);
+}
+
+/** Evaluates end-systolic LV elastance curve: P = E_es * (V - V0) + P_EDPVR(V). */
+export function evaluateEspvrPressure(
+  espvr: { ees: number; v0: number },
+  edpvr: { pb: number; a: number; beta: number; v0: number },
+  volumeMl: number
+): number {
+  return espvr.ees * Math.max(0, volumeMl - espvr.v0) + evaluateEdpvrPressure(edpvr, volumeMl);
+}
+
+/**
+ * Coupled 3-state hemodynamic ODE engine (Suga-Sagawa LV elastance + active LA + 3-element Windkessel)
+ * integrated via 4th-order Runge-Kutta (RK4) to steady state.
+ */
 export function simulateCardiacCycle(inputParams: HemodynamicParams): CycleSimulation {
   const params: HemodynamicParams = {
     ...inputParams,
@@ -55,15 +221,163 @@ export function simulateCardiacCycle(inputParams: HemodynamicParams): CycleSimul
   };
 
   const cid = params.conditionId;
-  const cycleSec = 60 / params.hrBpm;
+  const def = getParamsForCondition(cid);
+  const baseCfg = getCircuitForCondition(cid);
 
-  // Canonical phase bounds
-  const mvcU = 0.11;
-  const avoU = 0.18;
-  const redEjU = 0.32;
-  const avcU = 0.45;
-  const mvoU = 0.54;
-  const redFillU = 0.74;
+  // Smooth continuous scaling relative to each condition's nominal working point
+  const preloadRatio = params.preloadFactor / def.preloadFactor;
+  const afterloadRatio = params.afterloadFactor / def.afterloadFactor;
+  const contractilityRatio = params.contractilityFactor / def.contractilityFactor;
+
+  const cfg: OdeCircuitConfig = {
+    ...baseCfg,
+    pPv: Math.max(4.5, baseCfg.pPv * Math.pow(preloadRatio, 1.48)),
+    rSys: Math.max(0.45, baseCfg.rSys * afterloadRatio),
+    ees: Math.max(0.6, baseCfg.ees * contractilityRatio),
+  };
+
+  const cycleSec = 60 / params.hrBpm;
+  const stepsPerBeat = 1200; // 5 substeps per 240 output frames
+  const dt = cycleSec / stepsPerBeat;
+  const pVen = 4.0;
+
+  const pEdpvr = (v: number) => cfg.pb + cfg.aEd * (Math.exp(cfg.betaEd * Math.max(0, Math.min(240, v - cfg.v0))) - 1);
+  const pLvFn = (u: number, v: number) => lvActivation(u) * cfg.ees * Math.max(0, v - cfg.v0) + pEdpvr(v);
+  const pLaFn = (u: number, vLa: number) =>
+    (cfg.eLaMin + (cfg.eLaMax - cfg.eLaMin) * laActivation(u)) * Math.max(2, vLa - cfg.vLa0);
+
+  const computeFlows = (u: number, vLa: number, vLv: number, pWk: number) => {
+    const pLa = pLaFn(u, vLa);
+    const pLv = pLvFn(u, vLv);
+    const qPv = (cfg.pPv - pLa) / cfg.rPv;
+
+    let qMv = 0;
+    if (pLa > pLv) {
+      qMv = (pLa - pLv) / cfg.rMvFwd;
+    } else if (cfg.rMvReg < 1e6) {
+      qMv = (pLa - pLv) / cfg.rMvReg;
+    }
+
+    let qAv = 0;
+    if (pLv > pWk) {
+      qAv = (pLv - pWk) / (cfg.rAvFwd + cfg.zc);
+    } else if (cfg.rAvReg < 1e6) {
+      qAv = (pLv - pWk) / (cfg.rAvReg + cfg.zc);
+    }
+
+    const pAo = pWk + cfg.zc * qAv;
+    const qSys = (pWk - pVen) / cfg.rSys;
+    return { pLa, pLv, pAo, qPv, qMv, qAv, qSys };
+  };
+
+  const rk4Step = (state: [number, number, number], u0: number, uMid: number, u1: number) => {
+    const deriv = (u: number, la: number, lv: number, wk: number): [number, number, number] => {
+      const f = computeFlows(u, la, lv, wk);
+      return [f.qPv - f.qMv, f.qMv - f.qAv, (f.qAv - f.qSys) / cfg.cAo];
+    };
+    const [la0, lv0, wk0] = state;
+    const k1 = deriv(u0, la0, lv0, wk0);
+    const k2 = deriv(uMid, la0 + 0.5 * dt * k1[0], lv0 + 0.5 * dt * k1[1], wk0 + 0.5 * dt * k1[2]);
+    const k3 = deriv(uMid, la0 + 0.5 * dt * k2[0], lv0 + 0.5 * dt * k2[1], wk0 + 0.5 * dt * k2[2]);
+    const k4 = deriv(u1, la0 + dt * k3[0], lv0 + dt * k3[1], wk0 + dt * k3[2]);
+    state[0] = Math.max(12, la0 + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]));
+    state[1] = Math.max(14, lv0 + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]));
+    state[2] = Math.max(15, wk0 + (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]));
+  };
+
+  // Run 14 cycles to reach periodic steady state
+  const state: [number, number, number] = [56, 115, 78];
+  for (let beat = 0; beat < 14; beat++) {
+    for (let s = 0; s < stepsPerBeat; s++) {
+      const u0 = s / stepsPerBeat;
+      const uMid = (s + 0.5) / stepsPerBeat;
+      const u1 = ((s + 1) % stepsPerBeat) / stepsPerBeat;
+      rk4Step(state, u0, uMid, u1);
+    }
+  }
+
+  // Record final 240-sample steady-state beat
+  const N = 240;
+  interface RawFrame {
+    u: number;
+    timeSec: number;
+    lvPressure: number;
+    aorticPressure: number;
+    laPressure: number;
+    lvVolume: number;
+    qMv: number;
+    qAv: number;
+    mvFwd: boolean;
+    avFwd: boolean;
+  }
+  const rawFrames: RawFrame[] = [];
+
+  for (let i = 0; i < N; i++) {
+    const u = i / N;
+    const f = computeFlows(u, state[0], state[1], state[2]);
+    rawFrames.push({
+      u,
+      timeSec: u * cycleSec,
+      lvPressure: f.pLv,
+      aorticPressure: f.pAo,
+      laPressure: f.pLa,
+      lvVolume: state[1],
+      qMv: f.qMv,
+      qAv: f.qAv,
+      mvFwd: f.qMv > 2.5,
+      avFwd: f.qAv > 5.0,
+    });
+    for (let j = 0; j < 5; j++) {
+      const s = i * 5 + j;
+      const u0 = s / stepsPerBeat;
+      const uMid = (s + 0.5) / stepsPerBeat;
+      const u1 = ((s + 1) % stepsPerBeat) / stepsPerBeat;
+      rk4Step(state, u0, uMid, u1);
+    }
+  }
+
+  // Detect exact ODE valve crossover timestamps
+  let mvcU = 0.085;
+  let avoU = 0.195;
+  let avcU = 0.445;
+  let mvoU = 0.535;
+  let foundMvc = false;
+  let foundAvo = false;
+  let foundAvc = false;
+  let foundMvo = false;
+
+  for (let i = 0; i < N; i++) {
+    const prev = rawFrames[(i - 1 + N) % N];
+    const curr = rawFrames[i];
+    if (!foundMvc && prev.mvFwd && !curr.mvFwd && curr.u >= 0.04 && curr.u <= 0.24) {
+      mvcU = Number(curr.u.toFixed(3));
+      foundMvc = true;
+    }
+    if (!foundAvo && !prev.avFwd && curr.avFwd && curr.u >= 0.09 && curr.u <= 0.34) {
+      avoU = Number(curr.u.toFixed(3));
+      foundAvo = true;
+    }
+    if (!foundAvc && prev.avFwd && !curr.avFwd && curr.u >= 0.28 && curr.u <= 0.62) {
+      avcU = Number(curr.u.toFixed(3));
+      foundAvc = true;
+    }
+    if (!foundMvo && !prev.mvFwd && curr.mvFwd && curr.u >= 0.38 && curr.u <= 0.78) {
+      mvoU = Number(curr.u.toFixed(3));
+      foundMvo = true;
+    }
+  }
+
+  // Peak LV pressure divides rapid ejection vs reduced ejection smoothly
+  let peakLvIdx = Math.round(((avoU + avcU) * 0.5) * N);
+  let peakLvVal = -1;
+  for (let i = 0; i < N; i++) {
+    if (rawFrames[i].u >= avoU && rawFrames[i].u <= avcU && rawFrames[i].lvPressure > peakLvVal) {
+      peakLvVal = rawFrames[i].lvPressure;
+      peakLvIdx = i;
+    }
+  }
+  const redEjU = Number(Math.max(avoU + 0.05, Math.min(avcU - 0.04, rawFrames[peakLvIdx].u)).toFixed(3));
+  const redFillU = Number(Math.min(0.92, mvoU + 0.20).toFixed(3));
 
   const phaseBounds: Record<CyclePhaseId, [number, number]> = {
     atrial_systole: [0.0, mvcU],
@@ -75,93 +389,16 @@ export function simulateCardiacCycle(inputParams: HemodynamicParams): CycleSimul
     reduced_filling: [redFillU, 1.0],
   };
 
-  // Volume targets
-  let baseEdv = 120 * params.preloadFactor;
-  let baseEsv = 50 * Math.pow(params.afterloadFactor, 0.55) / Math.pow(params.contractilityFactor, 0.78);
-
-  if (cid === 'aortic_stenosis') {
-    baseEdv = 124 * (params.preloadFactor / 1.02);
-    baseEsv = 58 * (params.afterloadFactor / 1.32);
-  } else if (cid === 'mitral_regurgitation') {
-    baseEdv = 156 * (params.preloadFactor / 1.28);
-    baseEsv = 40;
-  } else if (cid === 'aortic_regurgitation') {
-    baseEdv = 172 * (params.preloadFactor / 1.38);
-    baseEsv = 54;
-  } else if (cid === 'mitral_stenosis') {
-    baseEdv = 88 * (params.preloadFactor / 0.74);
-    baseEsv = 36;
-  } else if (cid === 'hfref') {
-    baseEdv = 154 * (params.preloadFactor / 1.28);
-    baseEsv = 88 * (0.62 / params.contractilityFactor);
-  } else if (cid === 'hfpef') {
-    baseEdv = 102 * (params.preloadFactor / 0.88);
-    baseEsv = 42;
-  }
-
-  const edvMl = Math.round(Math.max(70, Math.min(200, baseEdv)));
-  const esvMl = Math.round(Math.max(22, Math.min(edvMl - 16, baseEsv)));
-  const svMl = edvMl - esvMl;
-  const efPct = Math.round((svMl / edvMl) * 100);
-  const coLMin = Number(((params.hrBpm * svMl) / 1000).toFixed(2));
-
-  // Pressure targets
-  let dbpMmHg = 80 * params.afterloadFactor;
-  let sbpMmHg = dbpMmHg + 40 * params.contractilityFactor * Math.pow(svMl / 70, 0.45);
-  let lvPeakMmHg = sbpMmHg + 3;
-  let edpMmHg = 8 + (params.preloadFactor - 1) * 10;
-  let laBaseMmHg = 6 + (params.preloadFactor - 1) * 6;
-  let laAWaveExtra = 5;
-  let laVWaveExtra = 6;
-
-  if (cid === 'aortic_stenosis') {
-    dbpMmHg = 74;
-    sbpMmHg = 108;
-    lvPeakMmHg = 174;
-    edpMmHg = 14;
-    laBaseMmHg = 10;
-    laAWaveExtra = 8;
-  } else if (cid === 'mitral_regurgitation') {
-    dbpMmHg = 74;
-    sbpMmHg = 114;
-    lvPeakMmHg = 118;
-    edpMmHg = 14;
-    laBaseMmHg = 11;
-    laVWaveExtra = 18; // Giant LA v-wave (~29 mmHg)
-  } else if (cid === 'aortic_regurgitation') {
-    dbpMmHg = 46;
-    sbpMmHg = 152;
-    lvPeakMmHg = 156;
-    edpMmHg = 15;
-    laBaseMmHg = 10;
-  } else if (cid === 'mitral_stenosis') {
-    dbpMmHg = 76;
-    sbpMmHg = 110;
-    lvPeakMmHg = 114;
-    edpMmHg = 7;
-    laBaseMmHg = 21; // High LA pressure throughout diastole
-    laAWaveExtra = 6;
-    laVWaveExtra = 6;
-  } else if (cid === 'hfref') {
-    dbpMmHg = 72;
-    sbpMmHg = 102;
-    lvPeakMmHg = 106;
-    edpMmHg = 18;
-    laBaseMmHg = 14;
-    laVWaveExtra = 7;
-  } else if (cid === 'hfpef') {
-    dbpMmHg = 86;
-    sbpMmHg = 138;
-    lvPeakMmHg = 142;
-    edpMmHg = 22;
-    laBaseMmHg = 15;
-    laAWaveExtra = 10;
-  }
-
-  dbpMmHg = Math.round(dbpMmHg);
-  sbpMmHg = Math.round(sbpMmHg);
-  lvPeakMmHg = Math.round(lvPeakMmHg);
-  edpMmHg = Math.round(Math.max(4, edpMmHg));
+  // Compute macroscopic metrics directly from ODE waveforms
+  let edvRaw = 0;
+  let esvRaw = 999;
+  let sbpRaw = 0;
+  let dbpRaw = 999;
+  let lvPeakRaw = 0;
+  let maxLaVWave = 0;
+  let laSum = 0;
+  let maxSysGrad = 0;
+  let maxDiasGrad = 0;
 
   const hasS3 = cid === 'hfref' || cid === 'mitral_regurgitation';
   const hasS4 = cid === 'hfpef' || cid === 'aortic_stenosis';
@@ -176,21 +413,13 @@ export function simulateCardiacCycle(inputParams: HemodynamicParams): CycleSimul
             ? 'diastolic_rumble'
             : 'none';
 
-  const N = 240;
-  const samples: CycleSample[] = [];
-  const notchDrop = cid === 'aortic_regurgitation' ? 2 : 9;
-  const kickFrac = cid === 'hfpef' ? 0.28 : 0.18;
-  const kickVol = svMl * kickFrac;
+  // Dicrotic wave reflection bounce (display polish strictly after AVC; muted in AR)
+  const notchDrop = cid === 'aortic_regurgitation' ? 1.5 : 5.5;
+  const mvcIdx = Math.min(N - 1, Math.round(mvcU * N));
+  const edpMmHg = Math.round(Math.max(3, rawFrames[mvcIdx].lvPressure));
 
-  let maxLaVWave = 0;
-  let laSum = 0;
-  let maxSysGrad = 0;
-  let maxDiasGrad = 0;
-
-  for (let i = 0; i < N; i++) {
-    const u = i / N;
-    const timeSec = u * cycleSec;
-
+  const samples: CycleSample[] = rawFrames.map((rf, idx) => {
+    const u = rf.u;
     let phase: CyclePhaseId = 'reduced_filling';
     if (u < mvcU) phase = 'atrial_systole';
     else if (u < avoU) phase = 'isovolumetric_contraction';
@@ -199,159 +428,109 @@ export function simulateCardiacCycle(inputParams: HemodynamicParams): CycleSimul
     else if (u < mvoU) phase = 'isovolumetric_relaxation';
     else if (u < redFillU) phase = 'rapid_filling';
 
-    const mitralOpen =
-      cid === 'mitral_regurgitation'
-        ? u < mvcU || u >= mvoU || (u >= mvcU && u < avcU) // leaks during systole
-        : u < mvcU || u >= mvoU;
-    const aorticOpen =
-      cid === 'aortic_regurgitation'
-        ? (u >= avoU && u < avcU) || (u >= avcU && u < 0.86) // leaks in diastole
-        : u >= avoU && u < avcU;
+    const mitralOpen = rf.qMv > 2.5 || (cid === 'mitral_regurgitation' && rf.qMv < -6);
+    const aorticOpen = rf.qAv > 5.0 || (cid === 'aortic_regurgitation' && rf.qAv < -6);
 
-    // 1. LA / JVP Pressure (with a, c, v waves)
-    const aWave = laAWaveExtra * gauss(u, 0.06, 0.032, 0.032);
-    const cWave = 3.5 * gauss(u, mvcU + 0.035, 0.024, 0.028);
-    const vWave = laVWaveExtra * gauss(u, avcU + 0.06, 0.08, 0.045);
-    const xDescent = -3.2 * gauss(u, 0.24, 0.05, 0.05);
-    const yDescent =
-      cid === 'mitral_stenosis'
-        ? -1.8 * gauss(u, 0.64, 0.06, 0.08)
-        : -4.2 * gauss(u, 0.61, 0.04, 0.07);
-    const laPressure = Math.max(2, laBaseMmHg + aWave + cWave + vWave + xDescent + yDescent);
-    if (u >= 0.35 && u <= 0.62) maxLaVWave = Math.max(maxLaVWave, laPressure);
-    laSum += laPressure;
+    // Subtle IVC AV-valve bulging c-wave added to displayed LA/JVP tracing
+    const cWave = 2.8 * gauss(u, (mvcU + avoU) * 0.5, 0.022, 0.024);
+    const laDisplay = Math.max(2, rf.laPressure + cWave);
 
-    // 2. LV Pressure
-    let lvPressure = edpMmHg * 0.65;
-    if (u < mvcU) {
-      lvPressure = edpMmHg * 0.65 + (edpMmHg * 0.35 + (cid === 'hfpef' ? 4 : 2)) * gauss(u, 0.075, 0.04, 0.035);
-    } else if (u < avoU) {
-      const t = smoothStep(mvcU, avoU, u);
-      lvPressure = edpMmHg + (dbpMmHg - edpMmHg) * t;
-    } else if (u < avcU) {
-      // Smooth systolic dome peaking near u = 0.29
-      const sysMid = 0.295;
-      const dome = gauss(u, sysMid, 0.095, 0.115);
-      const baseEdge = dbpMmHg + (sbpMmHg - notchDrop - dbpMmHg) * smoothStep(avoU, avcU, u) * 0.35;
-      lvPressure = Math.max(dbpMmHg * 0.92, baseEdge + (lvPeakMmHg - baseEdge) * dome);
-    } else if (u < mvoU) {
-      const t = smoothStep(avcU, mvoU, u);
-      const startP = sbpMmHg - notchDrop - 4;
-      const targetP = cid === 'mitral_stenosis' ? 8 : Math.max(4, edpMmHg * 0.5);
-      lvPressure = startP - (startP - targetP) * t;
-    } else {
-      const t = (u - mvoU) / (1 - mvoU);
-      const minP = cid === 'mitral_stenosis' ? 7 : Math.max(4, edpMmHg * 0.5);
-      lvPressure = minP + (edpMmHg * 0.65 - minP) * Math.pow(t, 0.8);
-    }
+    // Incisura / dicrotic wave bounce right at AVC on Aortic trace
+    const dicroticDip = -notchDrop * gauss(u, avcU + 0.002, 0.011, 0.010);
+    const dicroticBounce = (cid === 'aortic_regurgitation' ? 1 : 4.2) * gauss(u, avcU + 0.026, 0.013, 0.022);
+    const aoDisplay = Math.max(15, rf.aorticPressure + dicroticDip + dicroticBounce);
 
-    // 3. Aortic Pressure (with Dicrotic Notch at avcU)
-    let aorticPressure: number;
-    if (u < avoU) {
-      const t = (u + (1 - avcU)) / (1 - avcU + avoU);
-      const endSysP = sbpMmHg - notchDrop;
-      aorticPressure = endSysP - (endSysP - dbpMmHg) * Math.pow(t, 0.72);
-    } else if (u < avcU) {
-      const dome = gauss(u, 0.295, 0.095, 0.115);
-      const notchDip = -notchDrop * gauss(u, avcU, 0.016, 0.014);
-      aorticPressure = dbpMmHg + (sbpMmHg - dbpMmHg) * dome + notchDip;
-    } else {
-      const t = (u - avcU) / (1 - avcU + avoU);
-      const dicroticBounce = (cid === 'aortic_regurgitation' ? 1 : 5) * gauss(u, avcU + 0.025, 0.015, 0.03);
-      const endSysP = sbpMmHg - notchDrop;
-      aorticPressure = endSysP - (endSysP - dbpMmHg) * Math.pow(t, 0.72) + dicroticBounce;
-    }
+    if (rf.lvVolume > edvRaw) edvRaw = rf.lvVolume;
+    if (rf.lvVolume < esvRaw) esvRaw = rf.lvVolume;
+    if (aoDisplay > sbpRaw) sbpRaw = aoDisplay;
+    if (aoDisplay < dbpRaw) dbpRaw = aoDisplay;
+    if (rf.lvPressure > lvPeakRaw) lvPeakRaw = rf.lvPressure;
+    if (u >= 0.30 && u <= 0.62) maxLaVWave = Math.max(maxLaVWave, laDisplay);
+    laSum += laDisplay;
 
-    if (u >= avoU && u <= avcU) {
-      maxSysGrad = Math.max(maxSysGrad, lvPressure - aorticPressure);
-    }
-    if (u >= mvoU && u <= 0.95) {
-      maxDiasGrad = Math.max(maxDiasGrad, laPressure - lvPressure);
-    }
+    if (rf.qAv > 10) maxSysGrad = Math.max(maxSysGrad, rf.lvPressure - aoDisplay);
+    if (rf.qMv > 10 && u >= mvoU) maxDiasGrad = Math.max(maxDiasGrad, laDisplay - rf.lvPressure);
 
-    // 4. LV Volume
-    let lvVolume = edvMl;
-    const preKickVol = edvMl - kickVol;
-    if (u < mvcU) {
-      lvVolume = preKickVol + kickVol * smoothStep(0.01, mvcU, u);
-    } else if (u < avoU) {
-      // MR leaks backward during IVC!
-      lvVolume =
-        cid === 'mitral_regurgitation'
-          ? edvMl - svMl * 0.14 * smoothStep(mvcU, avoU, u)
-          : edvMl;
-    } else if (u < avcU) {
-      const startV = cid === 'mitral_regurgitation' ? edvMl - svMl * 0.14 : edvMl;
-      const ejectFrac = u < redEjU ? 0.72 * smoothStep(avoU, redEjU, u) : 0.72 + 0.28 * smoothStep(redEjU, avcU, u);
-      lvVolume = startV - (startV - esvMl) * ejectFrac;
-    } else if (u < mvoU) {
-      // AR leaks backward during IVR!
-      lvVolume =
-        cid === 'aortic_regurgitation'
-          ? esvMl + svMl * 0.16 * smoothStep(avcU, mvoU, u)
-          : esvMl;
-    } else if (u < redFillU) {
-      const startV = cid === 'aortic_regurgitation' ? esvMl + svMl * 0.16 : esvMl;
-      const rapidGain = (preKickVol - startV) * 0.82;
-      lvVolume = startV + rapidGain * smoothStep(mvoU, redFillU, u);
-    } else {
-      const startV = cid === 'aortic_regurgitation' ? esvMl + svMl * 0.16 : esvMl;
-      const afterRapid = startV + (preKickVol - startV) * 0.82;
-      lvVolume = afterRapid + (preKickVol - afterRapid) * smoothStep(redFillU, 1.0, u);
-    }
+    // ECG aligned to MVC (QRS triggers contraction) and AVC (end of T wave)
+    const pCenter = Math.max(0.032, mvcU - 0.048);
+    const qrsCenter = Math.max(0.065, mvcU);
+    const tCenter = Math.max(avoU + 0.06, avcU - 0.075);
+    const ecgMv =
+      0.14 * gauss(u, pCenter, 0.016, 0.018) -
+      0.10 * gauss(u, qrsCenter - 0.016, 0.007, 0.007) +
+      1.05 * gauss(u, qrsCenter, 0.009, 0.009) -
+      0.22 * gauss(u, qrsCenter + 0.017, 0.008, 0.009) +
+      0.26 * gauss(u, tCenter, 0.040, 0.026);
 
-    // 5. Synchronized ECG (Lead II)
-    const pWave = 0.14 * gauss(u, 0.04, 0.018, 0.02);
-    const qWave = -0.10 * gauss(u, 0.095, 0.008, 0.008);
-    const rWave = 1.05 * gauss(u, 0.112, 0.010, 0.010);
-    const sWave = -0.22 * gauss(u, 0.130, 0.009, 0.010);
-    const tWave = 0.26 * gauss(u, 0.365, 0.042, 0.028);
-    const ecgMv = pWave + qWave + rWave + sWave + tWave;
+    // Phonocardiogram locked to valve transitions and ODE stenotic/regurgitant flow intensity
+    const s1Center = Math.min(0.98, mvcU + 0.010);
+    const s2Center = Math.min(0.98, avcU + 0.009);
+    const s3Center = Math.min(0.95, mvoU + 0.085);
+    const s4Center = Math.max(0.035, mvcU - 0.025);
 
-    // 6. Phonocardiogram (S1, S2, S3, S4 + Murmurs)
-    const s1Env = gauss(u, mvcU + 0.012, 0.012, 0.015);
-    const s2Env = gauss(u, avcU + 0.010, 0.011, 0.013);
-    const s3Env = hasS3 ? 0.55 * gauss(u, 0.625, 0.012, 0.014) : 0;
-    const s4Env = hasS4 ? 0.52 * gauss(u, 0.075, 0.011, 0.013) : 0;
+    const s1Env = gauss(u, s1Center, 0.012, 0.015);
+    const s2Env = gauss(u, s2Center, 0.011, 0.013);
+    const s3Env = hasS3 ? 0.55 * gauss(u, s3Center, 0.012, 0.014) : 0;
+    const s4Env = hasS4 ? 0.52 * gauss(u, s4Center, 0.011, 0.013) : 0;
 
     let murmurAmp = 0;
-    if (murmurType === 'systolic_crescendo' && u >= avoU && u <= avcU) {
-      murmurAmp = 0.72 * gauss(u, (avoU + avcU) * 0.52, 0.065, 0.065);
-    } else if (murmurType === 'holosystolic' && u >= mvcU + 0.02 && u <= avcU) {
-      murmurAmp = 0.62 * smoothStep(mvcU + 0.02, avoU + 0.02, u) * (1 - 0.15 * smoothStep(redEjU, avcU, u));
-    } else if (murmurType === 'diastolic_decrescendo' && u >= avcU + 0.02 && u <= 0.90) {
-      murmurAmp = 0.68 * Math.exp(-5.2 * (u - (avcU + 0.02)));
-    } else if (murmurType === 'diastolic_rumble' && u >= mvoU + 0.02 && u <= 0.96) {
-      const os = 0.65 * gauss(u, mvoU + 0.015, 0.008, 0.008);
-      const rumble = 0.42 * (0.4 + 0.6 * Math.exp(-2.8 * (u - mvoU)) + 0.35 * gauss(u, 0.06, 0.04, 0.03));
-      murmurAmp = Math.max(os, rumble);
+    if (murmurType === 'systolic_crescendo' && rf.qAv > 20) {
+      murmurAmp = Math.min(0.85, Math.abs(rf.qAv) / 480);
+    } else if (murmurType === 'holosystolic' && rf.qMv < -10) {
+      murmurAmp = Math.min(0.75, 0.25 + Math.abs(rf.qMv) / 420);
+    } else if (murmurType === 'diastolic_decrescendo' && rf.qAv < -10) {
+      murmurAmp = Math.min(0.75, Math.abs(rf.qAv) / 380);
+    } else if (murmurType === 'diastolic_rumble' && rf.qMv > 15 && u >= mvoU) {
+      const os = 0.65 * gauss(u, mvoU + 0.014, 0.008, 0.008);
+      const flowMurmur = Math.min(0.58, rf.qMv / 280);
+      murmurAmp = Math.max(os, flowMurmur);
     }
 
-    const carrier = Math.sin(u * Math.PI * 68);
+    const carrier = Math.sin(u * Math.PI * 68 + idx * 0.001);
     const phonoAmp = (s1Env * 0.95 + s2Env * 0.85 + s3Env + s4Env + murmurAmp * 0.55) * carrier;
 
     let soundEvent: CycleSample['soundEvent'] = null;
-    if (Math.abs(u - (mvcU + 0.012)) < 0.018) soundEvent = 'S1';
-    else if (Math.abs(u - (avcU + 0.010)) < 0.018) soundEvent = 'S2';
-    else if (hasS3 && Math.abs(u - 0.625) < 0.018) soundEvent = 'S3';
-    else if (hasS4 && Math.abs(u - 0.075) < 0.018) soundEvent = 'S4';
+    if (Math.abs(u - s1Center) < 0.018) soundEvent = 'S1';
+    else if (Math.abs(u - s2Center) < 0.018) soundEvent = 'S2';
+    else if (hasS3 && Math.abs(u - s3Center) < 0.018) soundEvent = 'S3';
+    else if (hasS4 && Math.abs(u - s4Center) < 0.018) soundEvent = 'S4';
 
-    samples.push({
+    return {
       u,
-      timeSec,
+      timeSec: rf.timeSec,
       phase,
-      lvPressure: Number(lvPressure.toFixed(1)),
-      aorticPressure: Number(aorticPressure.toFixed(1)),
-      laPressure: Number(laPressure.toFixed(1)),
-      lvVolume: Number(lvVolume.toFixed(1)),
+      lvPressure: Number(rf.lvPressure.toFixed(1)),
+      aorticPressure: Number(aoDisplay.toFixed(1)),
+      laPressure: Number(laDisplay.toFixed(1)),
+      lvVolume: Number(rf.lvVolume.toFixed(1)),
       ecgMv: Number(ecgMv.toFixed(3)),
       phonoAmp: Number(phonoAmp.toFixed(3)),
-      murmurAmp: Number(murmurAmp.toFixed(3)),
+      murmurAmp: Number(smoothStep(0, 0.02, murmurAmp) > 0 ? murmurAmp.toFixed(3) : '0'),
       mitralOpen,
       aorticOpen,
+      mitralFlowMlS: Number(rf.qMv.toFixed(1)),
+      aorticFlowMlS: Number(rf.qAv.toFixed(1)),
       soundEvent,
-    });
+    };
+  });
+
+  // Compute exact signed Stroke Work integral: -oint P_LV dV (positive for CCW loop)
+  let signedArea = 0;
+  for (let i = 0; i < N; i++) {
+    const a = rawFrames[i];
+    const b = rawFrames[(i + 1) % N];
+    signedArea += 0.5 * (a.lvPressure + b.lvPressure) * (b.lvVolume - a.lvVolume);
   }
+  const strokeWorkMmHgMl = Math.round(-signedArea);
+
+  const edvMl = Math.round(edvRaw);
+  const esvMl = Math.round(esvRaw);
+  const svMl = Math.max(1, edvMl - esvMl);
+  const efPct = Math.round((svMl / edvMl) * 100);
+  const coLMin = Number(((params.hrBpm * svMl) / 1000).toFixed(2));
+  const sbpMmHg = Math.round(sbpRaw);
+  const dbpMmHg = Math.round(dbpRaw);
+  const lvPeakMmHg = Math.round(lvPeakRaw);
 
   const metrics: HemodynamicMetrics = {
     hrBpm: params.hrBpm,
@@ -381,5 +560,32 @@ export function simulateCardiacCycle(inputParams: HemodynamicParams): CycleSimul
     samples,
     phaseBounds,
     valveEvents: { mvcU, avoU, avcU, mvoU },
+    espvr: { ees: Number(cfg.ees.toFixed(3)), v0: cfg.v0 },
+    edpvr: { pb: cfg.pb, a: cfg.aEd, beta: cfg.betaEd, v0: cfg.v0 },
+    strokeWorkMmHgMl,
   };
+}
+
+/**
+ * Generates an exact Frank-Starling preload-vs-SV curve by sweeping Preload (venous return)
+ * through the coupled ODE engine at fixed contractility and afterload.
+ */
+export function computeFrankStarlingCurve(
+  contractilityFactor: number,
+  afterloadFactor = 1.0
+): Array<{ edvMl: number; svMl: number }> {
+  const preloads = [0.66, 0.75, 0.85, 0.94, 1.02, 1.12, 1.22, 1.32, 1.42];
+  return preloads.map((preloadFactor) => {
+    const sim = simulateCardiacCycle({
+      conditionId: 'normal',
+      hrBpm: 75,
+      preloadFactor,
+      afterloadFactor,
+      contractilityFactor,
+    });
+    return {
+      edvMl: sim.metrics.edvMl,
+      svMl: sim.metrics.svMl,
+    };
+  });
 }
