@@ -842,3 +842,344 @@ export function generateStep1CalcProblem(rng: Prng): Step1CalcProblem {
     formulaBreakdown: `LV coronary perfusion occurs in diastole against LV wall tension: CPP = Aortic DBP − LVEDP = ${dbp} − ${lvedp} = ${answer} mmHg.`,
   };
 }
+
+// =========================================================================
+// 3-STAGE POGIL GUYTON SIMULATION (A: BASELINE -> B: EFFECT -> C: COMP)
+// =========================================================================
+
+export interface GuytonCurveParams {
+  pMsf: number;
+  rVr: number;
+  coMax: number;
+  coSlope: number;
+}
+
+export interface GuytonStagePoint {
+  label: string;
+  params: GuytonCurveParams;
+  coPoints: Array<{ pra: number; flow: number }>;
+  vrPoints: Array<{ pra: number; flow: number }>;
+  eqPraMmHg: number;
+  eqCoLMin: number;
+}
+
+export type GuytonPogilScenarioId = Exclude<GuytonScenarioId, 'normal'>;
+
+export interface GuytonPogilScenario {
+  id: GuytonPogilScenarioId;
+  shortLabel: string;
+  title: string;
+  clinicalStem: string;
+  effectParams: GuytonCurveParams;
+  compParams: GuytonCurveParams;
+  effectPrompt: string;
+  effectCurveQuestion: string;
+  effectCurveChoices: string[];
+  effectCurveCorrectIndex: number;
+  effectExpectedArrows: Record<'co' | 'pra' | 'pMsf', ArrowDir>;
+  effectMechanism: string;
+  compPrompt: string;
+  compMechanismQuestion: string;
+  compMechanismChoices: string[];
+  compMechanismCorrectIndex: number;
+  compExpectedArrows: Record<'co' | 'pra' | 'pMsf', ArrowDir>;
+  compMechanism: string;
+  step1Takeaway: string;
+}
+
+export const GUYTON_POGIL_ORDER: GuytonPogilScenarioId[] = [
+  'hemorrhage',
+  'heart_failure',
+  'high_tpr',
+  'low_tpr_fistula',
+  'volume_overload',
+  'exercise_inotropy',
+];
+
+const GUYTON_BASELINE_PARAMS: GuytonCurveParams = {
+  pMsf: 7.0,
+  rVr: 0.96,
+  coMax: 7.8,
+  coSlope: 0.275,
+};
+
+function evalGuytonCurveParams(params: GuytonCurveParams) {
+  return evalGuytonSingle({
+    id: 'normal',
+    shortLabel: '',
+    label: '',
+    clinicalExample: '',
+    mechanism: '',
+    step1Takeaway: '',
+    ...params,
+  });
+}
+
+export function classifyGuytonArrow(next: number, prev: number, eps = 0.2): ArrowDir {
+  const delta = next - prev;
+  if (Math.abs(delta) < eps) return 'same';
+  return delta > 0 ? 'up' : 'down';
+}
+
+export const GUYTON_POGIL_SCENARIOS: Record<GuytonPogilScenarioId, GuytonPogilScenario> = {
+  hemorrhage: {
+    id: 'hemorrhage',
+    shortLabel: 'Hemorrhage (↓ Vol)',
+    title: 'Acute Hemorrhage: Primary Insult → Baroreceptor Compensation',
+    clinicalStem:
+      'A 28-year-old trauma patient rapidly loses 850 mL of venous blood over 10 minutes before IV fluids or reflexes stabilize.',
+    effectParams: { pMsf: 4.3, rVr: 0.96, coMax: 7.8, coSlope: 0.275 },
+    compParams: { pMsf: 6.1, rVr: 1.18, coMax: 9.2, coSlope: 0.30 },
+    effectPrompt:
+      'Before reflexes or kidneys respond, what is the immediate mechanical effect of losing vascular blood volume on Baseline A?',
+    effectCurveQuestion: 'Which immediate curve shift moves the equilibrium from Baseline A to Acute Point B?',
+    effectCurveChoices: [
+      'The Venous Return curve shifts parallel left as Mean Systemic Filling Pressure falls',
+      'The Venous Return slope pivots steeper clockwise around a fixed P_msf',
+      'The Cardiac Output curve shifts upward and steeper around a fixed Venous Return curve',
+      'The Venous Return curve shifts parallel right while the Cardiac Output curve flattens',
+    ],
+    effectCurveCorrectIndex: 0,
+    effectExpectedArrows: { co: 'down', pra: 'down', pMsf: 'down' },
+    effectMechanism:
+      'Acute volume loss reduces stressed venous volume, dropping P_msf (7.0 → 4.3 mmHg) without altering intrinsic contractility. The VR curve shifts parallel left along the fixed CO curve, dropping both P_RA and CO to Point B.',
+    compPrompt:
+      'The patient is now hypotensive at Point B (low CO and low pulse pressure). Predict how arterial baroreceptors and sympathetic outflow shift the system from B to C.',
+    compMechanismQuestion:
+      'Which combination of autonomic effector responses moves the intersection from Acute Point B to Compensated Point C?',
+    compMechanismChoices: [
+      'Vagal activation to SA/AV nodes paired with systemic arteriolar dilation',
+      'Venoconstriction raising P_msf, β1 inotropy lifting the CO curve, and arteriolar constriction flattening VR slope',
+      'ANP-mediated natriuresis lowering P_msf paired with selective venodilation',
+      'Isolated decrease in venous resistance steepening VR clockwise with no change in CO curve',
+    ],
+    compMechanismCorrectIndex: 1,
+    compExpectedArrows: { co: 'up', pra: 'same', pMsf: 'up' },
+    compMechanism:
+      'Unloaded baroreceptors trigger α1 venoconstriction (shifting VR back right, ↑P_msf), β1 sympathetic stimulation (lifting CO curve up-steep), and α1 arteriolar constriction (raising TPR, flattening VR slope). opposing preload and pump pulls leave P_RA nearly unchanged relative to B while CO recovers toward normal.',
+    step1Takeaway:
+      'Acute hypovolemia shifts VR parallel left (↓P_msf); sympathetic venoconstriction + β1 inotropy defend CO by raising P_msf and steepening the CO curve.',
+  },
+  heart_failure: {
+    id: 'heart_failure',
+    shortLabel: 'Heart Failure',
+    title: 'Acute Systolic Failure (MI) → RAAS Fluid Retention',
+    clinicalStem:
+      'A 64-year-old suffers an acute anterior STEMI, acutely impairing left ventricular systolic contractility before any fluid retention occurs.',
+    effectParams: { pMsf: 7.0, rVr: 0.96, coMax: 4.0, coSlope: 0.21 },
+    compParams: { pMsf: 9.8, rVr: 1.05, coMax: 4.5, coSlope: 0.22 },
+    effectPrompt:
+      'Immediately after ischemic pump weakening (with blood volume unchanged), how does the Guyton plot shift from Baseline A to Acute Point B?',
+    effectCurveQuestion: 'Which primary shift places the heart at Acute Point B?',
+    effectCurveChoices: [
+      'The Cardiac Output curve shifts downward and flattens along an unchanged Venous Return curve',
+      'The Venous Return curve shifts parallel left while Cardiac Output curve steepens',
+      'The Venous Return slope pivots steeper clockwise around an unchanged P_msf',
+      'Both curves shift upward simultaneously to keep Cardiac Output unchanged',
+    ],
+    effectCurveCorrectIndex: 0,
+    effectExpectedArrows: { co: 'down', pra: 'up', pMsf: 'same' },
+    effectMechanism:
+      'Impaired systolic contractility flattens the Cardiac Function curve while stressed blood volume (P_msf = 7.0 mmHg) is initially unchanged. Blood backs up upstream of the failing pump: P_RA rises sharply while CO falls to Point B.',
+    compPrompt:
+      'Low renal perfusion from Point B activates RAAS (renin → angiotensin II → aldosterone + ADH) over hours to days. How does volume expansion shift Point B to Chronic Point C?',
+    compMechanismQuestion:
+      'How does RAAS-driven salt/water retention + venoconstriction move the equilibrium from Point B to Point C?',
+    compMechanismChoices: [
+      'VR shifts parallel left, lowering P_msf and P_RA simultaneously',
+      'VR shifts parallel right (↑P_msf), sacrificing higher P_RA congestion to recover partial CO',
+      'The CO curve returns above baseline while P_RA falls below 1 mmHg',
+      'Arteriolar resistance drops toward zero while P_msf falls',
+    ],
+    compMechanismCorrectIndex: 1,
+    compExpectedArrows: { co: 'up', pra: 'up', pMsf: 'up' },
+    compMechanism:
+      'Aldosterone/ADH expansion and angiotensin II venoconstriction raise P_msf (shifting VR parallel right). Moving rightward along the flattened CO curve recovers part of CO, but pushes P_RA much higher — producing JVP elevation, pulmonary crackles, and peripheral edema.',
+    step1Takeaway:
+      'Systolic failure lowers CO and backs up P_RA; RAAS volume retention (↑P_msf) rescues partial CO at the expense of severe venous congestion (P_RA↑↑).',
+  },
+  high_tpr: {
+    id: 'high_tpr',
+    shortLabel: '↑ TPR (Vasopressor)',
+    title: 'Pure α1 Vasoconstriction → Carotid Baroreceptor Vagal Reflex',
+    clinicalStem:
+      'A healthy volunteer receives an IV bolus of Phenylephrine (pure α1-adrenergic agonist with negligible direct β1 cardiac effect).',
+    effectParams: { pMsf: 7.0, rVr: 1.48, coMax: 5.65, coSlope: 0.235 },
+    compParams: { pMsf: 7.0, rVr: 1.48, coMax: 4.4, coSlope: 0.19 },
+    effectPrompt:
+      'First consider the direct mechanical effect of high arteriolar TPR (before the vagal reflex fires). How do VR resistance and LV afterload change from Baseline A to Point B?',
+    effectCurveQuestion: 'Why does pure arteriolar vasoconstriction shift the equilibrium from Baseline A to Point B?',
+    effectCurveChoices: [
+      'High TPR increases resistance to venous return (flatter VR around fixed P_msf) AND raises afterload (lower CO curve)',
+      'Arteriolar constriction eliminates all venous return without altering LV afterload',
+      'High TPR shifts VR parallel right to higher P_msf and shifts the CO curve upward',
+      'Arteriolar constriction steepens the VR slope clockwise while increasing COMax',
+    ],
+    effectCurveCorrectIndex: 0,
+    effectExpectedArrows: { co: 'down', pra: 'same', pMsf: 'same' },
+    effectMechanism:
+      'High arteriolar resistance impedes arterial-to-venous flow (pivoting VR flatter counter-clockwise around fixed P_msf = 7.0) and increases LV afterload (depressing the CO curve). CO drops sharply while P_RA stays nearly flat.',
+    compPrompt:
+      'Despite lower CO, the high TPR elevates MAP (MAP = CO × TPR), stretching carotid sinus baroreceptors. Predict how the reflex alters the heart from Point B to Point C.',
+    compMechanismQuestion:
+      'Which autonomic reflex responds to elevated MAP, shifting the Guyton curves from Point B to Point C?',
+    compMechanismChoices: [
+      'Sympathetic β1 surge lifting the CO curve upward to drive reflex tachycardia',
+      'Carotid sinus CN IX → vagal CN X reflex bradycardia further depressing the CO curve',
+      'Immediate ANP loss dropping P_msf while VR slope pivots steeper clockwise',
+      'Venodilation raising both CO and heart rate simultaneously',
+    ],
+    compMechanismCorrectIndex: 1,
+    compExpectedArrows: { co: 'down', pra: 'up', pMsf: 'same' },
+    compMechanism:
+      'High MAP stretches carotid sinus baroreceptors (CN IX), stimulating medullary vagal output (CN X) to the SA/AV nodes. Reflex bradycardia depresses the CO curve further (B → C): CO drops even more while slower pumping lets P_RA rise slightly.',
+    step1Takeaway:
+      'Increased TPR pivots VR flatter around fixed P_msf and lowers the CO curve via higher afterload; baroreceptor reflex bradycardia pushes CO lower and P_RA higher.',
+  },
+  low_tpr_fistula: {
+    id: 'low_tpr_fistula',
+    shortLabel: 'AV Fistula (↓ TPR)',
+    title: 'Arteriovenous Fistula (↓ TPR) → Sympathetic & Renal Compensation',
+    clinicalStem:
+      'A dialysis patient has a large surgical arteriovenous (AV) fistula opened, bypassing high-resistance arterioles directly from artery to vein.',
+    effectParams: { pMsf: 7.0, rVr: 0.56, coMax: 9.6, coSlope: 0.30 },
+    compParams: { pMsf: 8.4, rVr: 0.56, coMax: 10.9, coSlope: 0.33 },
+    effectPrompt:
+      'Immediately after opening a low-resistance arterial-to-venous shunt (with blood volume unchanged), predict how the curves pivot from Baseline A to Acute Point B.',
+    effectCurveQuestion: 'Which direct shift creates the initial high-flow shift from A to Acute Point B?',
+    effectCurveChoices: [
+      'Lower TPR steepens the VR curve clockwise around fixed P_msf AND lowers LV afterload (CO curve up)',
+      'Lower TPR pivots the VR curve flatter counter-clockwise and depresses the CO curve',
+      'VR shifts parallel left to lower P_msf while CO curve remains depressed',
+      'CO curve drops while VR pivots upward around P_msf = 2 mmHg',
+    ],
+    effectCurveCorrectIndex: 0,
+    effectExpectedArrows: { co: 'up', pra: 'up', pMsf: 'same' },
+    effectMechanism:
+      'Bypassing systemic arterioles slashes resistance to venous return (VR pivots steeper clockwise around fixed P_msf = 7.0) and drops LV afterload (CO curve shifts up). Venous inflow surges so both CO and P_RA rise immediately to Point B.',
+    compPrompt:
+      'Diastolic runoff through the shunt drops diastolic BP and activates sympathetic β1 + RAAS volume expansion. How does chronic compensation move Point B to Point C?',
+    compMechanismQuestion:
+      'How do sympathetic drive and mild renal fluid retention shift the system from Acute Point B to Chronic Point C?',
+    compMechanismChoices: [
+      'They shift VR parallel left (↓P_msf) and trigger reflex bradycardia',
+      'They lift P_msf rightward and boost β1 inotropy/HR, driving an even higher chronic high-output CO',
+      'They clamp CO back down below 3 L/min while normalizing P_RA',
+      'They abolish VR slope changes by doubling arteriolar resistance above normal',
+    ],
+    compMechanismCorrectIndex: 1,
+    compExpectedArrows: { co: 'up', pra: 'up', pMsf: 'up' },
+    compMechanism:
+      'Compensatory β1 inotropy/tachycardia raises the CO curve further while RAAS fluid retention + venoconstriction raise P_msf rightward (7.0 → 8.4 mmHg). Equilibrium climbs to Chronic Point C — classic high-output state (can eventually precipitate high-output heart failure).',
+    step1Takeaway:
+      'Low TPR (AV fistula, sepsis, beriberi, anemia) steepens VR clockwise around fixed P_msf and raises the CO curve; sympathetic/RAAS recruitment pushes chronic CO higher still.',
+  },
+  volume_overload: {
+    id: 'volume_overload',
+    shortLabel: '↑ Blood Vol / Tone',
+    title: 'Rapid IV Saline Infusion → Baroreceptor & ANP Compensation',
+    clinicalStem:
+      'A healthy adult receives a rapid 1.5 L intravenous normal saline bolus over 15 minutes.',
+    effectParams: { pMsf: 10.2, rVr: 0.96, coMax: 7.8, coSlope: 0.275 },
+    compParams: { pMsf: 8.2, rVr: 0.88, coMax: 7.2, coSlope: 0.26 },
+    effectPrompt:
+      'Right after rapid vascular expansion (before atrial natriuretic peptides and autonomic withdrawal kick in), how does Baseline A move to Point B?',
+    effectCurveQuestion: 'Which shift represents the immediate uncompensated response to rapid IV fluid loading?',
+    effectCurveChoices: [
+      'VR shifts parallel right (↑P_msf) with unchanged slope, moving up along the normal CO curve',
+      'VR shifts parallel left (↓P_msf) while the CO curve shifts upward',
+      'CO curve shifts downward while P_msf drops to 4 mmHg',
+      'VR pivots steeper clockwise while P_msf stays pinned at 7.0 mmHg',
+    ],
+    effectCurveCorrectIndex: 0,
+    effectExpectedArrows: { co: 'up', pra: 'up', pMsf: 'up' },
+    effectMechanism:
+      'Added blood volume expands stressed venous pressure (P_msf 7.0 → 10.2 mmHg), shifting the VR curve parallel right. Higher venous pressure pushes right atrial preload (P_RA↑), climbing the normal Frank-Starling CO curve to ↑CO at Point B.',
+    compPrompt:
+      'At Point B, atrial wall stretch and higher MAP trigger compensatory reflexes over time. Predict how ANP/BNP release and vagal withdrawal shift Point B toward Point C.',
+    compMechanismQuestion:
+      'Which compensatory adjustments shift the equilibrium back toward normal from Point B to Point C?',
+    compMechanismChoices: [
+      'RAAS activation further elevates P_msf while β1 tone steepens the CO curve',
+      'ANP/BNP natriuresis + venodilation lower P_msf leftward and baroreceptor vagal/sympathetic withdrawal lowers CO toward baseline',
+      'Intense α1 arteriolar constriction pushes P_RA above 10 mmHg',
+      'Isolated positive inotropy increases CO further above 8 L/min',
+    ],
+    compMechanismCorrectIndex: 1,
+    compExpectedArrows: { co: 'down', pra: 'down', pMsf: 'down' },
+    compMechanism:
+      'Stretched atrial myocytes secrete ANP (causing afferent arteriolar vasodilation, natriuresis, and venous relaxation) while baroreceptors dampen sympathetic tone — pulling P_msf leftward (10.2 → 8.2 mmHg), easing the CO curve, and restoring lower P_RA and CO at Point C.',
+    step1Takeaway:
+      'Acute hypervolemia shifts VR parallel right (↑P_msf → ↑P_RA, ↑CO); ANP/BNP + baroreceptor withdrawal unload P_msf back toward normal.',
+  },
+  exercise_inotropy: {
+    id: 'exercise_inotropy',
+    shortLabel: '+ Inotropy (Exercise)',
+    title: 'Dynamic Aerobic Exercise: Inotropy + ↓TPR → Muscle Pump Recruitment',
+    clinicalStem:
+      'A runner begins sprinting: sympathetic β1 drives cardiac contractility and rate upward while local skeletal muscle metabolites dilate exercising arterioles.',
+    effectParams: { pMsf: 7.0, rVr: 0.68, coMax: 11.2, coSlope: 0.36 },
+    compParams: { pMsf: 8.8, rVr: 0.60, coMax: 11.8, coSlope: 0.36 },
+    effectPrompt:
+      'Consider first the combination of β1 positive inotropy + local muscle arteriolar vasodilation BEFORE unstressed venous blood is mobilized. How does Baseline A shift to Point B?',
+    effectCurveQuestion: 'What happens to the two curves at the onset of exercise (A → B)?',
+    effectCurveChoices: [
+      'CO curve shifts steeply UP (+inotropy/HR) and VR pivots clockwise around fixed P_msf (↓ muscle TPR), pumping RA down',
+      'CO curve flattens downward while VR shifts parallel left to P_msf = 4 mmHg',
+      'VR pivots counter-clockwise around P_msf = 7.0 while CO curve drops',
+      'Only P_msf increases without any change in CO slope or VR resistance',
+    ],
+    effectCurveCorrectIndex: 0,
+    effectExpectedArrows: { co: 'up', pra: 'down', pMsf: 'same' },
+    effectMechanism:
+      'Steeper β1 contractility/chronotropy shifts the Cardiac Function curve steeply UP while local muscle vasodilators lower VR resistance around constant P_msf. Because the stronger pump drains the right atrium faster than resting venous pressure refills it, CO surges while P_RA dips to Point B.',
+    compPrompt:
+      'Notice at Point B that P_RA dropped toward venous collapse! Predict how rhythmic skeletal muscle contraction and splanchnic α1 venoconstriction complete the exercise response (B → C).',
+    compMechanismQuestion:
+      'How do the skeletal muscle pump and splanchnic venoconstriction push Point B to sustained Peak Exercise Point C?',
+    compMechanismChoices: [
+      'Mobilizing unstressed splanchnic blood raises P_msf rightward and lowers venous return resistance further, boosting CO and P_RA',
+      'Renal fluid loss drops P_msf leftward to prevent venous return from rising',
+      'Vagal stimulation flattens the CO curve back toward 4 L/min',
+      'Systemic arteriolar constriction raises TPR above resting baseline',
+    ],
+    compMechanismCorrectIndex: 0,
+    compExpectedArrows: { co: 'up', pra: 'up', pMsf: 'up' },
+    compMechanism:
+      'Sympathetic splanchnic venoconstriction + rhythmic leg muscle pumping squeeze pooled blood into central veins (↑P_msf 7.0 → 8.8 mmHg, ↓rVr). Lifting VR rightward prevents atrial collapse and pushes peak CO toward ~10 L/min with restored P_RA filling pressure (Point C).',
+    step1Takeaway:
+      'Pure positive inotropy pulls P_RA DOWN while raising CO; during exercise, venoconstriction + muscle pump raise P_msf rightward so CO can double without emptying the RA.',
+  },
+};
+
+export function simulateGuytonThreeStage(id: GuytonPogilScenarioId): {
+  scenario: GuytonPogilScenario;
+  baseline: GuytonStagePoint;
+  effect: GuytonStagePoint;
+  compensated: GuytonStagePoint;
+} {
+  const scenario = GUYTON_POGIL_SCENARIOS[id];
+  const baseEval = evalGuytonCurveParams(GUYTON_BASELINE_PARAMS);
+  const effEval = evalGuytonCurveParams(scenario.effectParams);
+  const compEval = evalGuytonCurveParams(scenario.compParams);
+
+  return {
+    scenario,
+    baseline: {
+      label: 'A · Baseline',
+      params: GUYTON_BASELINE_PARAMS,
+      ...baseEval,
+    },
+    effect: {
+      label: 'B · Primary Effect',
+      params: scenario.effectParams,
+      ...effEval,
+    },
+    compensated: {
+      label: 'C · Compensated',
+      params: scenario.compParams,
+      ...compEval,
+    },
+  };
+}
+

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createPrng } from '../prng';
 import {
+  classifyGuytonArrow,
   computeLaplaceWallStress,
   generateStep1CalcProblem,
+  GUYTON_POGIL_ORDER,
   GUYTON_SCENARIOS,
   GuytonScenarioId,
   simulateGuytonEquilibrium,
+  simulateGuytonThreeStage,
   simulatePacemakerAp,
   simulateVentricularAp,
 } from '../step1Physiology';
@@ -58,6 +61,37 @@ describe('USMLE Step 1 Cardiac Physiology Models', () => {
 
     const tpr = simulateGuytonEquilibrium('high_tpr');
     expect(tpr.eqCoLMin).toBeLessThan(base.eqCoLMin);
+  });
+
+  it('matches every 3-stage Guyton POGIL scenario arrow strictly against mathematical equilibrium shifts', () => {
+    for (const id of GUYTON_POGIL_ORDER) {
+      const { scenario, baseline, effect, compensated } = simulateGuytonThreeStage(id);
+
+      expect(Number.isFinite(baseline.eqCoLMin)).toBe(true);
+      expect(Number.isFinite(effect.eqCoLMin)).toBe(true);
+      expect(Number.isFinite(compensated.eqCoLMin)).toBe(true);
+
+      // A -> B mathematical arrows match effectExpectedArrows
+      expect(classifyGuytonArrow(effect.eqCoLMin, baseline.eqCoLMin)).toBe(scenario.effectExpectedArrows.co);
+      expect(classifyGuytonArrow(effect.eqPraMmHg, baseline.eqPraMmHg)).toBe(scenario.effectExpectedArrows.pra);
+      expect(classifyGuytonArrow(effect.params.pMsf, baseline.params.pMsf)).toBe(scenario.effectExpectedArrows.pMsf);
+
+      // B -> C mathematical arrows match compExpectedArrows
+      expect(classifyGuytonArrow(compensated.eqCoLMin, effect.eqCoLMin)).toBe(scenario.compExpectedArrows.co);
+      expect(classifyGuytonArrow(compensated.eqPraMmHg, effect.eqPraMmHg)).toBe(scenario.compExpectedArrows.pra);
+      expect(classifyGuytonArrow(compensated.params.pMsf, effect.params.pMsf)).toBe(scenario.compExpectedArrows.pMsf);
+
+      // Well-formed 4-choice POGIL MCQs
+      expect(scenario.effectCurveChoices).toHaveLength(4);
+      expect(new Set(scenario.effectCurveChoices).size).toBe(4);
+      expect(scenario.effectCurveCorrectIndex).toBeGreaterThanOrEqual(0);
+      expect(scenario.effectCurveCorrectIndex).toBeLessThan(4);
+
+      expect(scenario.compMechanismChoices).toHaveLength(4);
+      expect(new Set(scenario.compMechanismChoices).size).toBe(4);
+      expect(scenario.compMechanismCorrectIndex).toBeGreaterThanOrEqual(0);
+      expect(scenario.compMechanismCorrectIndex).toBeLessThan(4);
+    }
   });
 
   it('computes Laplace wall stress and generates finite quantitative Step 1 formula drills', () => {

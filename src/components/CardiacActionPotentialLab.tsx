@@ -10,6 +10,7 @@ interface CardiacActionPotentialLabProps {
   perturbation: ApPerturbationId;
   onSelectPerturbation?: (id: ApPerturbationId) => void;
   readOnly?: boolean;
+  hideAnnotations?: boolean;
 }
 
 const PERTURBATION_ORDER: ApPerturbationId[] = [
@@ -26,6 +27,7 @@ export const CardiacActionPotentialLab: React.FC<CardiacActionPotentialLabProps>
   perturbation,
   onSelectPerturbation,
   readOnly = false,
+  hideAnnotations = false,
 }) => {
   const vent = simulateVentricularAp(perturbation);
   const pace = simulatePacemakerAp(perturbation);
@@ -274,20 +276,22 @@ export const CardiacActionPotentialLab: React.FC<CardiacActionPotentialLabProps>
         </div>
       </div>
 
-      <div className="atlas-columns">
-        <div className="teaching-callout neutral">
-          <strong>Target Ion Channels &amp; E-C Coupling</strong>
-          <p>{meta.targetChannel}</p>
-          <p style={{ marginTop: 4 }}>{meta.ecCouplingNote}</p>
+      {!hideAnnotations && (
+        <div className="atlas-columns">
+          <div className="teaching-callout neutral">
+            <strong>Target Ion Channels &amp; E-C Coupling</strong>
+            <p>{meta.targetChannel}</p>
+            <p style={{ marginTop: 4 }}>{meta.ecCouplingNote}</p>
+          </div>
+          <div className="teaching-callout">
+            <strong>ECG &amp; Step 1 Pearl ({meta.shortLabel})</strong>
+            <p>
+              <strong>EKG Change:</strong> {meta.ecgEffect}
+            </p>
+            <p style={{ marginTop: 4 }}>{meta.step1Pearl}</p>
+          </div>
         </div>
-        <div className="teaching-callout">
-          <strong>ECG &amp; Step 1 Pearl ({meta.shortLabel})</strong>
-          <p>
-            <strong>EKG Change:</strong> {meta.ecgEffect}
-          </p>
-          <p style={{ marginTop: 4 }}>{meta.step1Pearl}</p>
-        </div>
-      </div>
+      )}
     </div>
   );
 };
