@@ -1,4 +1,5 @@
 import { getParamsForCondition } from '../cycle/physiology';
+import { ApPerturbationId, GuytonScenarioId } from '../cycle/step1Physiology';
 import { CycleConditionId, HemodynamicParams } from '../cycle/types';
 import { detectDeviceLabel, getFirebaseConfig, getOrCreateClientId } from './syncConfig';
 
@@ -6,7 +7,7 @@ const CHANNEL_NAME = 'cardiac-cycle-classroom-live';
 const LOCAL_ROOM_PREFIX = 'cardiac_room_';
 const LOCAL_PRES_PREFIX = 'cardiac_pres_';
 
-export type OrientTab = 'starling' | 'pvloop' | 'phases' | 'hemodynamics';
+export type OrientTab = 'ap' | 'starling' | 'guyton' | 'phases' | 'hemodynamics';
 
 export interface LivePointer {
   xPct: number;
@@ -25,6 +26,8 @@ export interface PinnedAnnotation {
 export interface ClassroomRoomState {
   mode: 'orient' | 'case';
   orientTab: OrientTab;
+  orientApPerturbation: ApPerturbationId;
+  orientGuytonScenario: GuytonScenarioId;
   orientPhaseU: number;
   orientParams: HemodynamicParams;
   caseId: string;
@@ -100,7 +103,9 @@ export function generateRoomCode(): string {
 export function defaultRoomState(): ClassroomRoomState {
   return {
     mode: 'case',
-    orientTab: 'starling',
+    orientTab: 'ap',
+    orientApPerturbation: 'normal',
+    orientGuytonScenario: 'normal',
     orientPhaseU: 0.14,
     orientParams: getParamsForCondition('normal'),
     caseId: 'case-1',

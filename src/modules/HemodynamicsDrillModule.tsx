@@ -4,6 +4,7 @@ import { WiggersDiagramCanvas } from '../components/WiggersDiagramCanvas';
 import { PHASE_CATALOG } from '../cycle/catalog';
 import { simulateCardiacCycle } from '../cycle/physiology';
 import { createPrng } from '../cycle/prng';
+import { ArrowDir, generateStep1CalcProblem, STEP1_ARROW_SCENARIOS } from '../cycle/step1Physiology';
 import { CyclePhaseId, PHASE_ORDER } from '../cycle/types';
 
 interface HemodynamicsDrillModuleProps {
@@ -11,11 +12,16 @@ interface HemodynamicsDrillModuleProps {
   onGoToAtlas: () => void;
 }
 
+type DrillMode = 'mechanics' | 'arrows' | 'formulas';
+
 export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = ({
   theme,
   onGoToAtlas,
 }) => {
+  const [drillMode, setDrillMode] = useState<DrillMode>('mechanics');
   const [seed, setSeed] = useState<number>(() => Date.now() & 0x7fffffff);
+
+  // Mode 1: Wiggers & PV Mechanics state
   const [svInput, setSvInput] = useState('');
   const [efInput, setEfInput] = useState('');
   const [phasePick, setPhasePick] = useState<CyclePhaseId | null>(null);
@@ -27,6 +33,15 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
     phaseOk: boolean;
     valvesOk: boolean;
   } | null>(null);
+
+  // Mode 2: Step 1 Arrow Matrix state
+  const [arrowPicks, setArrowPicks] = useState<Record<number, ArrowDir>>({});
+  const [arrowChecked, setArrowChecked] = useState(false);
+
+  // Mode 3: Quantitative Step 1 Formulas state
+  const [calcInput, setCalcInput] = useState('');
+  const [calcFeedback, setCalcFeedback] = useState<{ ok: boolean } | null>(null);
+
   const [streak, setStreak] = useState(0);
   const [solved, setSolved] = useState(0);
 
@@ -53,7 +68,9 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
       const j = rng.int(0, i);
       [phaseOptions[i], phaseOptions[j]] = [phaseOptions[j], phaseOptions[i]];
     }
-    return { sim, markerU, markerSample, phaseOptions };
+    const arrowScenario = rng.pick(STEP1_ARROW_SCENARIOS);
+    const calcProblem = generateStep1CalcProblem(rng);
+    return { sim, markerU, markerSample, phaseOptions, arrowScenario, calcProblem };
   }, [seed]);
 
   const nextDrill = () => {
@@ -64,9 +81,13 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
     setMitralPick(null);
     setAorticPick(null);
     setFeedback(null);
+    setArrowPicks({});
+    setArrowChecked(false);
+    setCalcInput('');
+    setCalcFeedback(null);
   };
 
-  const handleCheck = () => {
+  const handleCheckMechanics = () => {
     const m = drill.sim.metrics;
     const ms = drill.markerSample;
     const svVal = Number(svInput.trim());
@@ -84,19 +105,37 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
     setStreak((s) => (allOk ? s + 1 : 0));
   };
 
+  const handleCheckArrows = () => {
+    setArrowChecked(true);
+    const allOk = drill.arrowScenario.rows.every((r, idx) => arrowPicks[idx] === r.expected);
+    setSolved((n) => n + 1);
+    setStreak((s) => (allOk ? s + 1 : 0));
+  };
+
+  const handleCheckCalc = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (calcInput.trim() === '' || calcFeedback !== null) return;
+    const val = Number(calcInput.trim());
+    const ok = !Number.isNaN(val) && Math.abs(val - drill.calcProblem.answer) <= drill.calcProblem.tolerance;
+    setCalcFeedback({ ok });
+    setSolved((n) => n + 1);
+    setStreak((s) => (ok ? s + 1 : 0));
+  };
+
   const m = drill.sim.metrics;
   const ms = drill.markerSample;
-  const canSubmit = svInput.trim() !== '' && efInput.trim() !== '' && phasePick !== null && mitralPick !== null && aorticPick !== null;
+  const canSubmitMechanics = svInput.trim() !== '' && efInput.trim() !== '' && phasePick !== null && mitralPick !== null && aorticPick !== null;
+  const canSubmitArrows = drill.arrowScenario.rows.every((_, idx) => arrowPicks[idx] !== undefined);
 
   return (
     <div className="module-stack">
       <section className="card">
         <div className="module-top-row">
           <div>
-            <span className="badge badge-blue">Stage 2 · Endless Mathematical Hemodynamics Drills</span>
-            <h2>Calculate SV &amp; EF, and Read Valve States at the QUIZ Marker</h2>
+            <span className="badge badge-blue">Stage 2 · Endless USMLE Step 1 Physiology Drills</span>
+            <h2>Master Hemodynamics, Step 1 Arrow Questions &amp; Quantitative Formulas</h2>
             <p className="muted-text">
-              Every case generates a fresh mathematical PV loop and Wiggers diagram. Read EDV/ESV from the loop, compute Stroke Volume &amp; Ejection Fraction, and identify the exact phase &amp; valve states at the orange <strong>QUIZ</strong> line.
+              Practice Step 1 cardiac physiology blindly without formula hints or spoilers across Wiggers mechanics, classic ↑/↓/↔ NBME arrows, and Fick/MAP/TPR/Poiseuille calculations.
             </p>
           </div>
           <div className="stats-strip">
@@ -105,148 +144,291 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
           </div>
         </div>
 
-        <div className="cycle-visuals-grid" style={{ marginTop: 12 }}>
-          <WiggersDiagramCanvas
-            simulation={drill.sim}
-            highlightMarkerU={drill.markerU}
-            hideHints={feedback === null}
-            beatsCount={1}
-            theme={theme}
-          />
-          <div className="side-models-col">
-            <PvLoopChart simulation={drill.sim} hideHints={feedback === null} size={270} />
-            <div className="tele-pill-row">
-              <span className="step-chip">HR: {m.hrBpm} bpm</span>
-              {feedback !== null && (
-                <>
-                  <span className="step-chip">EDV: {m.edvMl} mL</span>
-                  <span className="step-chip">ESV: {m.esvMl} mL</span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="card">
-        <div className="drill-form-grid">
-          <div className={`question-box ${feedback ? (feedback.svOk ? 'is-correct' : 'is-wrong') : ''}`}>
-            <div className="q-head">
-              <h4>1. Stroke Volume (mL)</h4>
-              {feedback && <span className="q-badge">{feedback.svOk ? '✓ Correct' : `✗ ${m.svMl} mL`}</span>}
-            </div>
-            <div className="inline-input-row">
-              <input
-                id="drill-sv-input"
-                name="svInput"
-                type="number"
-                value={svInput}
-                disabled={feedback !== null}
-                onChange={(e) => setSvInput(e.target.value)}
-                placeholder="Enter SV (mL)"
-                className="text-input"
-              />
-              <span className="muted-text">mL</span>
-            </div>
-          </div>
-
-          <div className={`question-box ${feedback ? (feedback.efOk ? 'is-correct' : 'is-wrong') : ''}`}>
-            <div className="q-head">
-              <h4>2. Ejection Fraction (%)</h4>
-              {feedback && <span className="q-badge">{feedback.efOk ? '✓ Correct' : `✗ ${m.efPct}%`}</span>}
-            </div>
-            <div className="inline-input-row">
-              <input
-                id="drill-ef-input"
-                name="efInput"
-                type="number"
-                value={efInput}
-                disabled={feedback !== null}
-                onChange={(e) => setEfInput(e.target.value)}
-                placeholder="Enter EF (%)"
-                className="text-input"
-              />
-              <span className="muted-text">%</span>
-            </div>
-          </div>
-
-          <div className={`question-box ${feedback ? (feedback.phaseOk ? 'is-correct' : 'is-wrong') : ''}`}>
-            <div className="q-head">
-              <h4>3. Phase at the Orange QUIZ Line</h4>
-              {feedback && <span className="q-badge">{feedback.phaseOk ? '✓ Correct' : `✗ ${PHASE_CATALOG[ms.phase].shortLabel}`}</span>}
-            </div>
-            <div className="choice-row">
-              {drill.phaseOptions.map((pid) => (
-                <button
-                  key={pid}
-                  type="button"
-                  disabled={feedback !== null}
-                  className={`choice-btn ${phasePick === pid ? 'selected' : ''}`}
-                  onClick={() => setPhasePick(pid)}
-                >
-                  {PHASE_CATALOG[pid].shortLabel}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={`question-box ${feedback ? (feedback.valvesOk ? 'is-correct' : 'is-wrong') : ''}`}>
-            <div className="q-head">
-              <h4>4. Valve States at the QUIZ Line</h4>
-              {feedback && (
-                <span className="q-badge">
-                  {feedback.valvesOk
-                    ? '✓ Correct'
-                    : `✗ Mitral ${ms.mitralOpen ? 'Open' : 'Closed'} · Aortic ${ms.aorticOpen ? 'Open' : 'Closed'}`}
-                </span>
-              )}
-            </div>
-            <div className="choice-row">
-              <span className="kv-label" style={{ alignSelf: 'center', marginRight: 6 }}>Mitral:</span>
-              <button type="button" disabled={feedback !== null} className={`choice-btn ${mitralPick === 'open' ? 'selected' : ''}`} onClick={() => setMitralPick('open')}>Open</button>
-              <button type="button" disabled={feedback !== null} className={`choice-btn ${mitralPick === 'closed' ? 'selected' : ''}`} onClick={() => setMitralPick('closed')}>Closed</button>
-            </div>
-            <div className="choice-row">
-              <span className="kv-label" style={{ alignSelf: 'center', marginRight: 6 }}>Aortic:</span>
-              <button type="button" disabled={feedback !== null} className={`choice-btn ${aorticPick === 'open' ? 'selected' : ''}`} onClick={() => setAorticPick('open')}>Open</button>
-              <button type="button" disabled={feedback !== null} className={`choice-btn ${aorticPick === 'closed' ? 'selected' : ''}`} onClick={() => setAorticPick('closed')}>Closed</button>
-            </div>
-          </div>
-        </div>
-
-        <div className="drill-action-bar">
-          {feedback === null ? (
-            <button type="button" className="btn btn-primary btn-lg" disabled={!canSubmit} onClick={handleCheck}>
-              Check Answers
-            </button>
-          ) : (
-            <button type="button" className="btn btn-primary btn-lg" onClick={nextDrill}>
-              Next Endless Hemodynamic Case →
-            </button>
-          )}
-          <button type="button" className="btn btn-outline" onClick={nextDrill}>
-            Skip / New Case
+        <div className="pill-tabs" style={{ marginTop: 12 }}>
+          <button type="button" className={`pill-tab ${drillMode === 'mechanics' ? 'active' : ''}`} onClick={() => setDrillMode('mechanics')}>
+            1. Wiggers &amp; PV Mechanics
+          </button>
+          <button type="button" className={`pill-tab ${drillMode === 'arrows' ? 'active' : ''}`} onClick={() => setDrillMode('arrows')}>
+            2. Step 1 Arrow Matrix (↑ / ↓ / ↔)
+          </button>
+          <button type="button" className={`pill-tab ${drillMode === 'formulas' ? 'active' : ''}`} onClick={() => setDrillMode('formulas')}>
+            3. Quantitative Step 1 Formulas
           </button>
         </div>
+      </section>
 
-        {feedback && (
-          <div className="explanation-panel">
-            <div className="explanation-text">
-              <h4>Step-by-Step Math &amp; Valve Breakdown</h4>
-              <ul className="math-list">
-                <li><strong>SV:</strong> {m.edvMl} − {m.esvMl} = <strong>{m.svMl} mL</strong></li>
-                <li><strong>EF:</strong> ({m.svMl} ÷ {m.edvMl}) × 100 = <strong>{m.efPct}%</strong> · Cardiac Output = <strong>{m.coLMin} L/min</strong></li>
-                <li><strong>QUIZ Phase ({PHASE_CATALOG[ms.phase].name}):</strong> {PHASE_CATALOG[ms.phase].pressureRule}</li>
-              </ul>
+      {/* DRILL MODE 1: BLIND WIGGERS & PV MECHANICS */}
+      {drillMode === 'mechanics' && (
+        <>
+          <section className="card">
+            <div className="cycle-visuals-grid">
+              <WiggersDiagramCanvas
+                simulation={drill.sim}
+                highlightMarkerU={drill.markerU}
+                hideHints={feedback === null}
+                beatsCount={1}
+                theme={theme}
+              />
+              <div className="side-models-col">
+                <PvLoopChart simulation={drill.sim} hideHints={feedback === null} size={270} />
+                <div className="tele-pill-row">
+                  <span className="step-chip">HR: {m.hrBpm} bpm</span>
+                  {feedback !== null && (
+                    <>
+                      <span className="step-chip">EDV: {m.edvMl} mL</span>
+                      <span className="step-chip">ESV: {m.esvMl} mL</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="drill-form-grid">
+              <div className={`question-box ${feedback ? (feedback.svOk ? 'is-correct' : 'is-wrong') : ''}`}>
+                <div className="q-head">
+                  <h4>1. Stroke Volume (mL)</h4>
+                  {feedback && <span className="q-badge">{feedback.svOk ? '✓ Correct' : `✗ ${m.svMl} mL`}</span>}
+                </div>
+                <div className="inline-input-row">
+                  <input
+                    id="drill-sv-input"
+                    name="svInput"
+                    type="number"
+                    value={svInput}
+                    disabled={feedback !== null}
+                    onChange={(e) => setSvInput(e.target.value)}
+                    placeholder="Enter SV (mL)"
+                    className="text-input"
+                  />
+                  <span className="muted-text">mL</span>
+                </div>
+              </div>
+
+              <div className={`question-box ${feedback ? (feedback.efOk ? 'is-correct' : 'is-wrong') : ''}`}>
+                <div className="q-head">
+                  <h4>2. Ejection Fraction (%)</h4>
+                  {feedback && <span className="q-badge">{feedback.efOk ? '✓ Correct' : `✗ ${m.efPct}%`}</span>}
+                </div>
+                <div className="inline-input-row">
+                  <input
+                    id="drill-ef-input"
+                    name="efInput"
+                    type="number"
+                    value={efInput}
+                    disabled={feedback !== null}
+                    onChange={(e) => setEfInput(e.target.value)}
+                    placeholder="Enter EF (%)"
+                    className="text-input"
+                  />
+                  <span className="muted-text">%</span>
+                </div>
+              </div>
+
+              <div className={`question-box ${feedback ? (feedback.phaseOk ? 'is-correct' : 'is-wrong') : ''}`}>
+                <div className="q-head">
+                  <h4>3. Phase at the Orange QUIZ Line</h4>
+                  {feedback && <span className="q-badge">{feedback.phaseOk ? '✓ Correct' : `✗ ${PHASE_CATALOG[ms.phase].shortLabel}`}</span>}
+                </div>
+                <div className="choice-row">
+                  {drill.phaseOptions.map((pid) => (
+                    <button
+                      key={pid}
+                      type="button"
+                      disabled={feedback !== null}
+                      className={`choice-btn ${phasePick === pid ? 'selected' : ''}`}
+                      onClick={() => setPhasePick(pid)}
+                    >
+                      {PHASE_CATALOG[pid].shortLabel}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className={`question-box ${feedback ? (feedback.valvesOk ? 'is-correct' : 'is-wrong') : ''}`}>
+                <div className="q-head">
+                  <h4>4. Valve States at the QUIZ Line</h4>
+                  {feedback && (
+                    <span className="q-badge">
+                      {feedback.valvesOk
+                        ? '✓ Correct'
+                        : `✗ Mitral ${ms.mitralOpen ? 'Open' : 'Closed'} · Aortic ${ms.aorticOpen ? 'Open' : 'Closed'}`}
+                    </span>
+                  )}
+                </div>
+                <div className="choice-row">
+                  <span className="kv-label" style={{ alignSelf: 'center', marginRight: 6 }}>Mitral:</span>
+                  <button type="button" disabled={feedback !== null} className={`choice-btn ${mitralPick === 'open' ? 'selected' : ''}`} onClick={() => setMitralPick('open')}>Open</button>
+                  <button type="button" disabled={feedback !== null} className={`choice-btn ${mitralPick === 'closed' ? 'selected' : ''}`} onClick={() => setMitralPick('closed')}>Closed</button>
+                </div>
+                <div className="choice-row">
+                  <span className="kv-label" style={{ alignSelf: 'center', marginRight: 6 }}>Aortic:</span>
+                  <button type="button" disabled={feedback !== null} className={`choice-btn ${aorticPick === 'open' ? 'selected' : ''}`} onClick={() => setAorticPick('open')}>Open</button>
+                  <button type="button" disabled={feedback !== null} className={`choice-btn ${aorticPick === 'closed' ? 'selected' : ''}`} onClick={() => setAorticPick('closed')}>Closed</button>
+                </div>
+              </div>
+            </div>
+
+            <div className="drill-action-bar">
+              {feedback === null ? (
+                <button type="button" className="btn btn-primary btn-lg" disabled={!canSubmitMechanics} onClick={handleCheckMechanics}>
+                  Check Answers
+                </button>
+              ) : (
+                <button type="button" className="btn btn-primary btn-lg" onClick={nextDrill}>
+                  Next Endless Hemodynamic Case →
+                </button>
+              )}
+              <button type="button" className="btn btn-outline" onClick={nextDrill}>
+                Skip / New Case
+              </button>
+            </div>
+
+            {feedback && (
+              <div className="explanation-panel">
+                <div className="explanation-text">
+                  <h4>Step-by-Step Math &amp; Valve Breakdown</h4>
+                  <ul className="math-list">
+                    <li><strong>SV:</strong> {m.edvMl} − {m.esvMl} = <strong>{m.svMl} mL</strong></li>
+                    <li><strong>EF:</strong> ({m.svMl} ÷ {m.edvMl}) × 100 = <strong>{m.efPct}%</strong> · Cardiac Output = <strong>{m.coLMin} L/min</strong></li>
+                    <li><strong>QUIZ Phase ({PHASE_CATALOG[ms.phase].name}):</strong> {PHASE_CATALOG[ms.phase].pressureRule}</li>
+                  </ul>
+                </div>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      {/* DRILL MODE 2: USMLE STEP 1 UP/DOWN ARROW MATRIX */}
+      {drillMode === 'arrows' && (
+        <section className="card">
+          <div className="guided-prompt-box">
+            <strong>NBME Step 1 Arrow Challenge:</strong>
+            <p>{drill.arrowScenario.vignette}</p>
+          </div>
+
+          <h4 style={{ marginTop: 12 }}>{drill.arrowScenario.prompt}</h4>
+          <div className="arrow-matrix-list">
+            {drill.arrowScenario.rows.map((row, idx) => {
+              const picked = arrowPicks[idx];
+              const isRight = arrowChecked && picked === row.expected;
+              const isWrong = arrowChecked && picked !== row.expected;
+              return (
+                <div key={row.variable} className={`arrow-matrix-row ${isRight ? 'is-correct' : ''} ${isWrong ? 'is-wrong' : ''}`}>
+                  <div className="arrow-var-name">
+                    <strong>{row.variable}</strong>
+                    {arrowChecked && (
+                      <span className="q-badge">
+                        {isRight ? '✓' : `✗ Expected: ${row.expected === 'up' ? '↑ Increase' : row.expected === 'down' ? '↓ Decrease' : '↔ Unchanged'}`}
+                      </span>
+                    )}
+                  </div>
+                  <div className="arrow-btn-group">
+                    {(
+                      [
+                        ['up', '↑ Increase'],
+                        ['down', '↓ Decrease'],
+                        ['same', '↔ Unchanged'],
+                      ] as Array<[ArrowDir, string]>
+                    ).map(([dir, label]) => (
+                      <button
+                        key={dir}
+                        type="button"
+                        disabled={arrowChecked}
+                        className={`choice-btn ${picked === dir ? 'selected' : ''} ${arrowChecked && row.expected === dir ? 'is-true-dx' : ''}`}
+                        onClick={() => setArrowPicks((p) => ({ ...p, [idx]: dir }))}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="drill-action-bar">
+            {!arrowChecked ? (
+              <button type="button" className="btn btn-primary btn-lg" disabled={!canSubmitArrows} onClick={handleCheckArrows}>
+                Check Step 1 Arrows
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary btn-lg" onClick={nextDrill}>
+                Next Step 1 Arrow Vignette →
+              </button>
+            )}
+            <button type="button" className="btn btn-outline" onClick={nextDrill}>
+              Skip / New Vignette
+            </button>
+          </div>
+
+          {arrowChecked && (
+            <div className="teaching-callout neutral" style={{ marginTop: 12 }}>
+              <strong>Integrated Step 1 Mechanism</strong>
+              <p>{drill.arrowScenario.explanation}</p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* DRILL MODE 3: QUANTITATIVE STEP 1 FORMULAS (BLIND) */}
+      {drillMode === 'formulas' && (
+        <section className="card">
+          <div className="module-top-row">
+            <div>
+              <span className="badge badge-teal">{drill.calcProblem.topic}</span>
+              <h3 style={{ marginTop: 6 }}>Solve Without Formula Prompts</h3>
             </div>
           </div>
-        )}
-      </section>
+
+          <p className="quiz-prompt" style={{ marginTop: 10 }}>
+            {drill.calcProblem.prompt}
+          </p>
+
+          <form onSubmit={handleCheckCalc} className="inline-input-row" style={{ marginTop: 12 }}>
+            <input
+              id="step1-calc-input"
+              name="step1CalcInput"
+              type="number"
+              step="any"
+              value={calcInput}
+              disabled={calcFeedback !== null}
+              onChange={(e) => setCalcInput(e.target.value)}
+              placeholder={`Enter value (${drill.calcProblem.unit})`}
+              className="text-input"
+            />
+            <span className="muted-text">{drill.calcProblem.unit}</span>
+            {calcFeedback === null ? (
+              <button type="submit" className="btn btn-primary" disabled={calcInput.trim() === ''}>
+                Check Calculation
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={nextDrill}>
+                Next Step 1 Problem →
+              </button>
+            )}
+            <button type="button" className="btn btn-outline" onClick={nextDrill}>
+              New Problem
+            </button>
+          </form>
+
+          {calcFeedback && (
+            <div className={`result-banner ${calcFeedback.ok ? 'pass' : 'fail'}`} style={{ marginTop: 14 }}>
+              <strong>
+                {calcFeedback.ok ? '✓ Exact!' : `✗ Expected ≈ ${drill.calcProblem.answer} ${drill.calcProblem.unit}`}
+              </strong>
+              <p style={{ marginTop: 4 }}>{drill.calcProblem.formulaBreakdown}</p>
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="stage-cta-bar">
         <div>
-          <strong>Ready to study valvular &amp; heart failure pathologies?</strong>
-          <span className="muted-text"> Inspect all 10 representative Wiggers &amp; PV Loop models in Stage 3.</span>
+          <strong>Physiology foundations locked in?</strong>
+          <span className="muted-text"> Advance to Stage 3 to inspect valvular &amp; heart failure pathology against normal physiology.</span>
         </div>
         <button type="button" className="btn btn-teal btn-lg" onClick={onGoToAtlas}>
           Explore Pathology Atlas →

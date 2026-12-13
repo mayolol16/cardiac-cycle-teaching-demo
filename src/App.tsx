@@ -22,9 +22,9 @@ interface StageDef {
 }
 
 const STAGES: StageDef[] = [
-  { id: 'orientation', num: '01', label: 'Guided Orientation', desc: 'Starling Law, PV Loop & 7 Phases' },
-  { id: 'drill', num: '02', label: 'Hemodynamics Drills', desc: 'Preload, Afterload & Valves' },
-  { id: 'atlas', num: '03', label: 'Pathology Atlas', desc: 'Murmurs, Lesions & Tamponade' },
+  { id: 'orientation', num: '01', label: 'Physiology Foundations', desc: 'APs, Guyton, Starling & Cycle' },
+  { id: 'drill', num: '02', label: 'Step 1 Physiology Drills', desc: 'Arrows, Formulas & Wiggers' },
+  { id: 'atlas', num: '03', label: 'Pathology Atlas', desc: 'Murmurs, Lesions & Failure' },
   { id: 'challenge', num: '04', label: 'Spaced-Repetition MCQ', desc: 'Mastery & Due Queue' },
   { id: 'blitz', num: '05', label: 'Speed Blitz & Leaderboard', desc: 'For-Fun Timed Diagnosis' },
 ];

@@ -7,7 +7,9 @@ import {
 } from '../classroom/classroomCases';
 import { roomSession, RoomSnapshot } from '../classroom/roomSession';
 import { AnimatedHeartCycleModel } from '../components/AnimatedHeartCycleModel';
+import { CardiacActionPotentialLab } from '../components/CardiacActionPotentialLab';
 import { FrankStarlingChart } from '../components/FrankStarlingChart';
+import { GuytonCurveChart } from '../components/GuytonCurveChart';
 import { PvLoopChart } from '../components/PvLoopChart';
 import { WiggersDiagramCanvas } from '../components/WiggersDiagramCanvas';
 import { CYCLE_CONDITION_CATALOG } from '../cycle/catalog';
@@ -247,14 +249,26 @@ export const StudentClassroomView: React.FC<StudentClassroomViewProps> = ({
             <div>
               <span className="badge badge-teal">Instructor-Led Orientation</span>
               <h3>
-                {rs.orientTab === 'starling'
-                  ? 'Volumes (EDV, ESV, SV, CO) & Frank-Starling Law'
-                  : 'Synchronized Wiggers Diagram, Heart Valves & PV Loop'}
+                {rs.orientTab === 'ap'
+                  ? 'Cardiac Action Potentials & E-C Coupling'
+                  : rs.orientTab === 'guyton'
+                    ? 'Guyton Venous Return & Cardiac Function Curves'
+                    : rs.orientTab === 'starling'
+                      ? 'Volumes (EDV, ESV, SV, CO) & Frank-Starling Law'
+                      : 'Synchronized Wiggers Diagram, Heart Valves & PV Loop'}
               </h3>
             </div>
           </div>
 
-          {rs.orientTab === 'starling' ? (
+          {rs.orientTab === 'ap' ? (
+            <div style={{ marginTop: 12 }}>
+              <CardiacActionPotentialLab perturbation={rs.orientApPerturbation} readOnly />
+            </div>
+          ) : rs.orientTab === 'guyton' ? (
+            <div style={{ marginTop: 12 }}>
+              <GuytonCurveChart scenario={rs.orientGuytonScenario} readOnly />
+            </div>
+          ) : rs.orientTab === 'starling' ? (
             <div className="module-stack" style={{ marginTop: 12 }}>
               <div className="formula-cards-grid">
                 <div className="formula-card">

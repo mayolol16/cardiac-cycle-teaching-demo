@@ -18,7 +18,9 @@ import {
   setInstructorAuthed,
 } from '../classroom/syncConfig';
 import { AnimatedHeartCycleModel } from '../components/AnimatedHeartCycleModel';
+import { CardiacActionPotentialLab } from '../components/CardiacActionPotentialLab';
 import { FrankStarlingChart } from '../components/FrankStarlingChart';
+import { GuytonCurveChart } from '../components/GuytonCurveChart';
 import { PvLoopChart } from '../components/PvLoopChart';
 import { QrJoinModal } from '../components/QrJoinModal';
 import { SyncSettingsModal } from '../components/SyncSettingsModal';
@@ -417,15 +419,16 @@ export const InstructorConsoleView: React.FC<InstructorConsoleViewProps> = ({ th
               <div className="module-top-row">
                 <div>
                   <span className="badge badge-teal">Live Warm-Up Orientation (Synced)</span>
-                  <h3>Teaching Volumes, Starling Law, PV Loops &amp; Wiggers</h3>
+                  <h3>Teaching Step 1 Physiology: APs, Starling, Guyton &amp; Wiggers</h3>
                 </div>
                 <div className="pill-tabs compact">
                   {(
                     [
-                      ['starling', '1. Volumes & Starling'],
-                      ['pvloop', '2. PV Loop Blueprint'],
-                      ['phases', '3. 7 Phases & Wiggers'],
-                      ['hemodynamics', '4. Preload / Afterload Lab'],
+                      ['ap', '1. Action Potentials'],
+                      ['starling', '2. Volumes & Starling'],
+                      ['guyton', '3. Guyton VR/CO'],
+                      ['phases', '4. 7 Phases & Wiggers'],
+                      ['hemodynamics', '5. Preload / Afterload Lab'],
                     ] as Array<[OrientTab, string]>
                   ).map(([id, label]) => (
                     <button
@@ -440,7 +443,21 @@ export const InstructorConsoleView: React.FC<InstructorConsoleViewProps> = ({ th
                 </div>
               </div>
 
-              {rs.orientTab === 'starling' ? (
+              {rs.orientTab === 'ap' ? (
+                <div style={{ marginTop: 12 }}>
+                  <CardiacActionPotentialLab
+                    perturbation={rs.orientApPerturbation}
+                    onSelectPerturbation={(id) => void roomSession.updateRoomState({ orientApPerturbation: id })}
+                  />
+                </div>
+              ) : rs.orientTab === 'guyton' ? (
+                <div style={{ marginTop: 12 }}>
+                  <GuytonCurveChart
+                    scenario={rs.orientGuytonScenario}
+                    onSelectScenario={(id) => void roomSession.updateRoomState({ orientGuytonScenario: id })}
+                  />
+                </div>
+              ) : rs.orientTab === 'starling' ? (
                 <div className="module-stack" style={{ marginTop: 12 }}>
                   <div className="hemo-sliders-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
                     <div className="slider-box">
