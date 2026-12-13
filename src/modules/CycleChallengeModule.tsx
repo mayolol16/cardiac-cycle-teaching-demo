@@ -34,7 +34,6 @@ export const CycleChallengeModule: React.FC<CycleChallengeModuleProps> = ({ them
   const [caseSnapshot, setCaseSnapshot] = useState<SpacedRepetitionState>(() => loadSrsState());
   const [drillMissedOnly, setDrillMissedOnly] = useState(false);
   const [showTracker, setShowTracker] = useState(false);
-  const [showNormalGhost, setShowNormalGhost] = useState(false);
   const [seed, setSeed] = useState<number>(() => (Date.now() ^ 0x13579) & 0x7fffffff);
 
   const normalBaseline = useMemo(() => simulateCardiacCycle(getParamsForCondition('normal')), []);
@@ -122,13 +121,6 @@ export const CycleChallengeModule: React.FC<CycleChallengeModuleProps> = ({ them
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${showNormalGhost ? 'btn-teal' : 'btn-outline'}`}
-              onClick={() => setShowNormalGhost((g) => !g)}
-            >
-              {showNormalGhost ? '✓ Normal Ghost On' : 'Hint: Normal Ghost'}
-            </button>
-            <button
-              type="button"
               className={`btn btn-sm ${showTracker ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => setShowTracker((v) => !v)}
             >
@@ -185,21 +177,25 @@ export const CycleChallengeModule: React.FC<CycleChallengeModuleProps> = ({ them
           <WiggersDiagramCanvas
             simulation={activeCase.sim}
             normalBaseline={normalBaseline}
-            showNormalGhost={showNormalGhost || feedback !== null}
+            showNormalGhost={feedback !== null}
+            hideHints={feedback === null}
             theme={theme}
           />
           <div className="side-models-col">
             <PvLoopChart
               simulation={activeCase.sim}
               normalBaseline={normalBaseline}
-              showNormalGhost={showNormalGhost || feedback !== null}
+              showNormalGhost={feedback !== null}
+              hideHints={feedback === null}
               size={270}
             />
-            <div className="tele-pill-row">
-              <span className="step-chip">BP: {m.sbpMmHg}/{m.dbpMmHg}</span>
-              <span className="step-chip">LV Peak: {m.lvPeakMmHg}</span>
-              <span className="step-chip">EF: {m.efPct}%</span>
-            </div>
+            {feedback !== null && (
+              <div className="tele-pill-row">
+                <span className="step-chip">BP: {m.sbpMmHg}/{m.dbpMmHg}</span>
+                <span className="step-chip">LV Peak: {m.lvPeakMmHg}</span>
+                <span className="step-chip">EF: {m.efPct}%</span>
+              </div>
+            )}
           </div>
         </div>
       </section>

@@ -16,16 +16,39 @@ export interface ClassroomCase {
   talkingPoints: Partial<Record<CycleConditionId, string>>;
 }
 
+function hashSalt(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) || 13579;
+}
+
+/**
+ * Deterministically shuffles a case's MCQ choices using the room code + case id
+ * so Instructor and all Students see identical randomized A/B/C/D options.
+ */
+export function getShuffledCaseChoices(c: ClassroomCase, salt: string): CycleConditionId[] {
+  const rng = createPrng(hashSalt(`${salt}:${c.id}`));
+  const arr = [...c.choices];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export const CLASSROOM_CASES: ClassroomCase[] = [
   {
     id: 'case-1',
     shortLabel: 'Case 1',
-    title: '73M Exertional Syncope & Narrow Pulse Pressure',
+    title: '73M Exertional Lightheadedness & Chest Tightness',
     vignette:
-      'A 73-year-old man presents with exertional lightheadedness and angina. Cardiac catheterization & phonocardiogram reveal a loud crescendo-decrescendo systolic murmur.',
-    vitals: 'HR 74 · BP 108/74 · EF 53%',
+      'A 73-year-old man presents with exertional lightheadedness and chest tightness. Analyze the Wiggers curves, PV loop, and phonocardiogram.',
+    vitals: 'Age 73 · M · HR 74',
     conditionId: 'aortic_stenosis',
-    choices: ['aortic_stenosis', 'high_afterload', 'mitral_regurgitation', 'hfpef'],
+    choices: ['high_afterload', 'mitral_regurgitation', 'aortic_stenosis', 'hfpef'],
     demoDistribution: {
       aortic_stenosis: 56,
       high_afterload: 24,
@@ -33,26 +56,26 @@ export const CLASSROOM_CASES: ClassroomCase[] = [
       hfpef: 8,
     },
     demoReasonings: {
-      aortic_stenosis: 'LV systolic pressure spikes to ~174 mmHg while Aortic pressure stays ~108 mmHg — huge systolic gradient + diamond systolic murmur.',
+      aortic_stenosis: 'LV systolic pressure spikes far above Aortic pressure with a prominent systolic murmur.',
       high_afterload: 'Both LV pressure and PV loop height are very tall.',
       mitral_regurgitation: 'There is a systolic murmur between S1 and S2.',
     },
     talkingPoints: {
       high_afterload:
-        'Point directly at the systolic gap between the blue LV curve (174 mmHg) and red Aortic curve (108 mmHg): in pure systemic hypertension (High Afterload), Aortic pressure rises WITH LV pressure. A >50 mmHg gradient proves Aortic Stenosis!',
+        'Point directly at the systolic gap between the blue LV curve and red Aortic curve: in pure systemic hypertension (High Afterload), Aortic pressure rises WITH LV pressure. A wide LV–Aorta gradient proves Aortic Stenosis.',
       mitral_regurgitation:
-        'Look at the murmur envelope and LA pressure: MR is flat/holosystolic with a giant LA v-wave and loss of vertical IVC; AS is diamond-shaped with a huge LV–Aorta gradient.',
+        'Look at the murmur envelope and LA pressure: MR is holosystolic with a tall LA v-wave and loss of vertical IVC; AS is crescendo-decrescendo with a huge LV–Aorta gradient.',
     },
   },
   {
     id: 'case-2',
     shortLabel: 'Case 2',
-    title: '65F Acute Dyspnea & Giant LA v-Wave',
+    title: '65F Acute Dyspnea Following Ischemic Event',
     vignette:
-      'A 65-year-old woman develops sudden dyspnea and a loud blowing holosystolic murmur radiating to the axilla following papillary muscle ischemia.',
-    vitals: 'HR 84 · BP 114/74 · Giant LA v-wave',
+      'A 65-year-old woman develops sudden dyspnea several days after an acute coronary event. Analyze the pressures, PV loop, and phonocardiogram.',
+    vitals: 'Age 65 · F · HR 84',
     conditionId: 'mitral_regurgitation',
-    choices: ['mitral_regurgitation', 'aortic_stenosis', 'aortic_regurgitation', 'hfref'],
+    choices: ['aortic_stenosis', 'mitral_regurgitation', 'hfref', 'aortic_regurgitation'],
     demoDistribution: {
       mitral_regurgitation: 60,
       hfref: 18,
@@ -60,25 +83,25 @@ export const CLASSROOM_CASES: ClassroomCase[] = [
       aortic_regurgitation: 8,
     },
     demoReasonings: {
-      mitral_regurgitation: 'No true vertical isovolumetric contraction on the PV loop, giant LA v-wave (~29 mmHg), and holosystolic murmur + S3.',
-      hfref: 'Elevated EDV and an S3 gallop during rapid filling.',
+      mitral_regurgitation: 'Tilted right border during contraction (loss of true vertical IVC), prominent LA v-wave, and holosystolic murmur.',
+      hfref: 'Elevated EDV and an extra diastolic filling sound.',
     },
     talkingPoints: {
       hfref:
-        'Both have high EDV and S3! Look at the right side of the PV loop (IVC) and the teal LA curve: MR loses vertical isovolumetric contraction because blood leaks backward into the LA immediately, spiking a giant v-wave.',
+        'Both have high EDV and S3! Look at the right side of the PV loop (IVC) and the teal LA curve: MR loses vertical isovolumetric contraction because blood leaks backward into the LA immediately, spiking a tall v-wave.',
       aortic_stenosis:
-        'Notice LV peak (118 mmHg) matches Aorta (114 mmHg) here — there is no aortic gradient; the leak is backward across the mitral valve.',
+        'Notice LV peak matches Aorta here — there is no aortic gradient; the systolic leak goes backward into the LA.',
     },
   },
   {
     id: 'case-3',
     shortLabel: 'Case 3',
-    title: '58M Bounding Pulses & Wide Pulse Pressure',
+    title: '58M Exertional Fatigue & Neck Pulsations',
     vignette:
-      'A 58-year-old man with bicuspid aortic root dilation has bounding carotid pulses ("water-hammer pulse") and an early diastolic blowing murmur.',
-    vitals: 'HR 82 · BP 152/46 · Pulse Pressure 106 mmHg',
+      'A 58-year-old man presents with progressive exertional fatigue and prominent neck pulsations. Inspect the Wiggers curves, PV loop, and phonocardiogram.',
+    vitals: 'Age 58 · M · HR 82',
     conditionId: 'aortic_regurgitation',
-    choices: ['aortic_regurgitation', 'mitral_stenosis', 'mitral_regurgitation', 'high_preload'],
+    choices: ['mitral_stenosis', 'high_preload', 'aortic_regurgitation', 'mitral_regurgitation'],
     demoDistribution: {
       aortic_regurgitation: 58,
       high_preload: 18,
@@ -86,25 +109,25 @@ export const CLASSROOM_CASES: ClassroomCase[] = [
       mitral_regurgitation: 10,
     },
     demoReasonings: {
-      aortic_regurgitation: 'Wide pulse pressure (152/46), rapid aortic diastolic runoff, loss of vertical isovolumetric relaxation, and early diastolic decrescendo murmur.',
-      high_preload: 'Very large EDV (~172 mL) and wide PV loop.',
+      aortic_regurgitation: 'Rapid aortic diastolic runoff with wide pulse pressure, loss of vertical IVR, and early diastolic murmur.',
+      high_preload: 'Very large EDV and wide PV loop.',
     },
     talkingPoints: {
       high_preload:
-        'Look at two clues that rule out simple high preload: (1) Aortic DBP plunges to 46 mmHg with a diminished dicrotic notch, and (2) LV volume climbs immediately after S2 during IVR because aortic blood leaks back into the LV.',
+        'Look at two clues that rule out simple high preload: (1) Aortic DBP drops sharply with a blunted dicrotic notch, and (2) LV volume increases right after S2 during relaxation because aortic blood leaks back into the LV.',
       mitral_stenosis:
-        'Check timing & pressures: MS has a small LV EDV and elevated LA pressure; AR has a huge dilated LV EDV and an early decrescendo diastolic murmur right after S2.',
+        'Check LV volume and pressures: MS has a small LV EDV and elevated LA pressure; AR has a large dilated LV EDV and an early decrescendo diastolic murmur right after S2.',
     },
   },
   {
     id: 'case-4',
     shortLabel: 'Case 4',
-    title: '42F Orthopnea, Opening Snap & Diastolic Rumble',
+    title: '42F Progressive Dyspnea & Reduced Exercise Tolerance',
     vignette:
-      'A 42-year-old woman with a history of childhood rheumatic fever develops progressive dyspnea on exertion and pulmonary congestion.',
-    vitals: 'HR 86 · BP 110/76 · High LA Mean ~22 mmHg',
+      'A 42-year-old woman presents with progressive shortness of breath when lying flat and reduced exercise tolerance. Inspect the pressures, PV loop, and phonocardiogram.',
+    vitals: 'Age 42 · F · HR 86',
     conditionId: 'mitral_stenosis',
-    choices: ['mitral_stenosis', 'aortic_regurgitation', 'hfpef', 'normal'],
+    choices: ['hfpef', 'aortic_regurgitation', 'normal', 'mitral_stenosis'],
     demoDistribution: {
       mitral_stenosis: 62,
       hfpef: 20,
@@ -112,23 +135,23 @@ export const CLASSROOM_CASES: ClassroomCase[] = [
       normal: 6,
     },
     demoReasonings: {
-      mitral_stenosis: 'High LA pressure (~22–27 mmHg) far above LV diastolic pressure (~7 mmHg), small LV EDV (~88 mL), and opening snap + diastolic rumble.',
+      mitral_stenosis: 'High LA pressure far above LV diastolic pressure, small LV EDV, and diastolic rumble.',
       hfpef: 'Elevated LA pressures and small LV cavity.',
     },
     talkingPoints: {
       hfpef:
-        'Compare the LV diastolic pressure (blue) vs LA pressure (teal): in HFpEF, BOTH LA and LV EDP are elevated together (~22 mmHg). In Mitral Stenosis, LV EDP is low (~7 mmHg) while LA pressure stays >20 mmHg — a true transmitral gradient!',
+        'Compare the LV diastolic pressure (blue) vs LA pressure (teal): in HFpEF, BOTH LA and LV EDP rise together. In Mitral Stenosis, LA pressure stays much higher than LV EDP across diastole — a true transmitral gradient.',
     },
   },
   {
     id: 'case-5',
     shortLabel: 'Case 5',
-    title: '66M Post-MI Dilated Heart & S3 Gallop',
+    title: '66M Dyspnea & Lower-Extremity Edema',
     vignette:
-      'A 66-year-old man 1 year after a large anterior myocardial infarction presents with bilateral crackles, elevated JVP, and an S3 gallop.',
-    vitals: 'HR 92 · BP 102/72 · EF 43%',
+      'A 66-year-old man presents 1 year after a myocardial infarction with dyspnea and lower-extremity swelling. Analyze the Wiggers curves, PV loop, and phonocardiogram.',
+    vitals: 'Age 66 · M · HR 92',
     conditionId: 'hfref',
-    choices: ['hfref', 'hfpef', 'high_afterload', 'mitral_regurgitation'],
+    choices: ['high_afterload', 'hfref', 'mitral_regurgitation', 'hfpef'],
     demoDistribution: {
       hfref: 64,
       mitral_regurgitation: 18,
@@ -136,23 +159,23 @@ export const CLASSROOM_CASES: ClassroomCase[] = [
       high_afterload: 6,
     },
     demoReasonings: {
-      hfref: 'High ESV (88 mL), high EDV (154 mL), low EF (43%), flattened ESPVR slope, and prominent S3 gallop.',
-      mitral_regurgitation: 'High EDV and audible S3 gallop.',
+      hfref: 'High ESV and EDV, markedly reduced EF, flattened ESPVR slope, and extra filling sound.',
+      mitral_regurgitation: 'High EDV and audible S3.',
     },
     talkingPoints: {
       mitral_regurgitation:
-        'Point to the left border (ESV): in MR, ESV is low/normal (40 mL) because blood unloads backward into the LA. In HFrEF, weak contractility shifts ESV far rightward (88 mL), dropping EF to 43%!',
+        'Point to the left border (ESV): in MR, ESV stays low because blood unloads backward into the LA. In HFrEF, weak contractility shifts ESV far rightward, markedly reducing ejection fraction.',
     },
   },
   {
     id: 'case-6',
     shortLabel: 'Case 6',
-    title: '71F Longstanding Hypertension & S4 Gallop',
+    title: '71F Exertional Dyspnea & Chronic Hypertension',
     vignette:
-      'A 71-year-old woman with decades of poorly controlled hypertension develops exertional dyspnea and pulmonary edema despite a normal-looking LV squeeze.',
-    vitals: 'HR 78 · BP 138/86 · EF 59% · LV EDP 22 mmHg',
+      'A 71-year-old woman with longstanding hypertension presents with exertional dyspnea. Inspect the Wiggers curves, PV loop, and phonocardiogram.',
+    vitals: 'Age 71 · F · HR 78',
     conditionId: 'hfpef',
-    choices: ['hfpef', 'hfref', 'aortic_stenosis', 'high_afterload'],
+    choices: ['aortic_stenosis', 'high_afterload', 'hfref', 'hfpef'],
     demoDistribution: {
       hfpef: 58,
       high_afterload: 22,
@@ -160,12 +183,12 @@ export const CLASSROOM_CASES: ClassroomCase[] = [
       hfref: 8,
     },
     demoReasonings: {
-      hfpef: 'Preserved EF (59%) with steep upward-shifted EDPVR (LV EDP 22 mmHg), tall LA a-wave, and prominent S4 gallop.',
+      hfpef: 'Preserved EF with upward-shifted diastolic LV pressure (EDPVR), tall LA a-wave, and S4 sound.',
       high_afterload: 'Elevated systemic blood pressure and preserved systolic squeeze.',
     },
     talkingPoints: {
       high_afterload:
-        'Look at the bottom diastolic curve (EDPVR) and the LA a-wave: in HFpEF, impaired relaxation & stiffness lift LV EDP to 22 mmHg and trigger a loud S4 during atrial kick.',
+        'Look at the bottom diastolic curve (EDPVR) and the LA a-wave: in HFpEF, impaired relaxation & stiffness elevate LV EDP and produce a prominent S4 during atrial contraction.',
     },
   },
 ];
@@ -176,9 +199,9 @@ export function buildCustomClassroomCase(conditionId: CycleConditionId, seed: nu
   const rng = createPrng(seed);
   const choices = generateMcqOptions(conditionId, allIds, rng, 4);
   return {
-    id: `custom-${conditionId}`,
+    id: `custom-${conditionId}-${seed}`,
     shortLabel: 'Custom',
-    title: `Live Custom Scenario · ${meta.shortName}`,
+    title: 'Live Custom Classroom Case',
     vignette:
       'Analyze the Wiggers pressures, PV loop, ECG, and phonocardiogram live with your instructor to identify this hemodynamic state.',
     vitals: 'Live Classroom Simulation',

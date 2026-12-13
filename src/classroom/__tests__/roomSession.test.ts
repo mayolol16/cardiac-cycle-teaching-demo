@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { CYCLE_CONDITION_CATALOG } from '../../cycle/catalog';
+import { buildCustomClassroomCase, CLASSROOM_CASES, getShuffledCaseChoices } from '../classroomCases';
 import { buildAnalyticsCsv, RoomSession } from '../roomSession';
 
 describe('Cardiac Cycle Classroom RoomSession', () => {
@@ -27,5 +29,20 @@ describe('Cardiac Cycle Classroom RoomSession', () => {
     expect(csv).toContain('Jordan P');
     expect(csv).toContain('100%');
     session.disconnect();
+  });
+
+  it('shuffles classroom choices consistently per salt without exposing custom case diagnosis titles', () => {
+    const orders = new Set<string>();
+    for (const room of ['ROOM01', 'ROOM02', 'ROOM03', 'ROOM04']) {
+      const shuffled = getShuffledCaseChoices(CLASSROOM_CASES[0], room);
+      expect(shuffled.length).toBe(CLASSROOM_CASES[0].choices.length);
+      expect(new Set(shuffled)).toEqual(new Set(CLASSROOM_CASES[0].choices));
+      orders.add(shuffled.join(','));
+    }
+    expect(orders.size).toBeGreaterThanOrEqual(2);
+
+    const custom = buildCustomClassroomCase('aortic_stenosis', 123);
+    expect(custom.title).not.toContain(CYCLE_CONDITION_CATALOG.aortic_stenosis.shortName);
+    expect(custom.title).not.toContain(CYCLE_CONDITION_CATALOG.aortic_stenosis.name);
   });
 });

@@ -5,7 +5,22 @@ import { PvLoopChart } from '../components/PvLoopChart';
 import { WiggersDiagramCanvas } from '../components/WiggersDiagramCanvas';
 import { PHASE_CATALOG } from '../cycle/catalog';
 import { getParamsForCondition, simulateCardiacCycle } from '../cycle/physiology';
+import { createPrng } from '../cycle/prng';
 import { CyclePhaseId, HemodynamicParams, PHASE_ORDER } from '../cycle/types';
+
+function shuffleItemChoices<T extends { choices: string[]; correctIndex: number }>(item: T, seed: number): T {
+  const rng = createPrng(seed);
+  const indexed = item.choices.map((text, i) => ({ text, isCorrect: i === item.correctIndex }));
+  for (let i = indexed.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+  }
+  return {
+    ...item,
+    choices: indexed.map((x) => x.text),
+    correctIndex: indexed.findIndex((x) => x.isCorrect),
+  };
+}
 
 interface CycleOrientationModuleProps {
   theme: 'light' | 'dark';
@@ -30,7 +45,7 @@ const QUICK_CHECKS: Record<
       'Quick Check: A ventricle fills to EDV = 145 mL and ejects down to ESV = 55 mL at HR = 75 bpm. What is its Stroke Volume (SV) and Ejection Fraction (EF)?',
     choices: [
       'SV = 200 mL · EF = 38%',
-      'SV = 90 mL · EF = 62% (higher venous return boosts sarcomere stretch & SV via Frank-Starling Law)',
+      'SV = 90 mL · EF = 62%',
       'SV = 55 mL · EF = 38%',
       'SV = 90 mL · EF = 38%',
     ],
@@ -41,7 +56,7 @@ const QUICK_CHECKS: Record<
   1: {
     question:
       'Quick Check: On the Pressure-Volume (PV) loop, what does the horizontal width of the loop (from top-left/bottom-left to bottom-right/top-right) represent?',
-    choices: ['Ejection Fraction', 'Stroke Volume (EDV − ESV)', 'Mean Arterial Pressure', 'Heart Rate'],
+    choices: ['Ejection Fraction', 'Stroke Volume', 'Mean Arterial Pressure', 'Heart Rate'],
     correctIndex: 1,
     explanation:
       'Horizontal width = EDV − ESV = Stroke Volume (mL ejected per beat). Moving clockwise? No — cardiac PV loops always run counter-clockwise, and enclosed loop area = Stroke Work.',
@@ -175,10 +190,25 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
   const [labParams, setLabParams] = useState<HemodynamicParams>(() => getParamsForCondition('normal'));
 
   // Lesson 6 Readiness Quiz
+  const [quizSessionSeed] = useState<number>(() => (Date.now() ^ 0x424242) & 0x7fffffff);
   const [quizIdx, setQuizIdx] = useState(0);
   const [quizPick, setQuizPick] = useState<number | null>(null);
   const [quizCorrect, setQuizCorrect] = useState(0);
   const [quizTotal, setQuizTotal] = useState(0);
+
+  const shuffledQuickChecks = useMemo(() => {
+    const out: Record<number, (typeof QUICK_CHECKS)[number]> = {};
+    for (const [k, v] of Object.entries(QUICK_CHECKS)) {
+      const idx = Number(k);
+      out[idx] = shuffleItemChoices(v, quizSessionSeed + idx * 101);
+    }
+    return out;
+  }, [quizSessionSeed]);
+
+  const shuffledOrientQuiz = useMemo(
+    () => ORIENT_QUIZ.map((q, idx) => shuffleItemChoices(q, quizSessionSeed + 1000 + idx * 97)),
+    [quizSessionSeed]
+  );
 
   const normalBaseline = useMemo(() => simulateCardiacCycle(getParamsForCondition('normal')), []);
   const starlingSim = useMemo(() => simulateCardiacCycle(starlingParams), [starlingParams]);
@@ -218,7 +248,7 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
   };
 
   const renderQuickCheck = (s: number) => {
-    const qc = QUICK_CHECKS[s];
+    const qc = shuffledQuickChecks[s];
     if (!qc) return null;
     const picked = qcAnswers[s];
     const answered = picked !== undefined;
@@ -248,7 +278,7 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
     );
   };
 
-  const currentQ = ORIENT_QUIZ[quizIdx % ORIENT_QUIZ.length];
+  const currentQ = shuffledOrientQuiz[quizIdx % shuffledOrientQuiz.length];
 
   return (
     <div className="module-stack">

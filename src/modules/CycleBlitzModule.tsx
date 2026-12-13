@@ -303,9 +303,22 @@ export const CycleBlitzModule: React.FC<CycleBlitzModuleProps> = ({ theme }) => 
           </div>
 
           <div className="cycle-visuals-grid">
-            <WiggersDiagramCanvas simulation={activeCase.sim} normalBaseline={normalBaseline} showNormalGhost theme={theme} beatsCount={1} />
+            <WiggersDiagramCanvas
+              simulation={activeCase.sim}
+              normalBaseline={normalBaseline}
+              showNormalGhost={feedback !== null}
+              hideHints={feedback === null}
+              theme={theme}
+              beatsCount={1}
+            />
             <div className="side-models-col">
-              <PvLoopChart simulation={activeCase.sim} normalBaseline={normalBaseline} showNormalGhost size={255} />
+              <PvLoopChart
+                simulation={activeCase.sim}
+                normalBaseline={normalBaseline}
+                showNormalGhost={feedback !== null}
+                hideHints={feedback === null}
+                size={255}
+              />
             </div>
           </div>
 

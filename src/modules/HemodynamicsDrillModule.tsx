@@ -48,7 +48,12 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
     const markerU = Number(((a + b) * 0.5).toFixed(3));
     const idx = Math.min(sim.samples.length - 1, Math.floor(markerU * sim.samples.length));
     const markerSample = sim.samples[idx];
-    return { sim, markerU, markerSample };
+    const phaseOptions = [...PHASE_ORDER];
+    for (let i = phaseOptions.length - 1; i > 0; i--) {
+      const j = rng.int(0, i);
+      [phaseOptions[i], phaseOptions[j]] = [phaseOptions[j], phaseOptions[i]];
+    }
+    return { sim, markerU, markerSample, phaseOptions };
   }, [seed]);
 
   const nextDrill = () => {
@@ -104,15 +109,20 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
           <WiggersDiagramCanvas
             simulation={drill.sim}
             highlightMarkerU={drill.markerU}
+            hideHints={feedback === null}
             beatsCount={1}
             theme={theme}
           />
           <div className="side-models-col">
-            <PvLoopChart simulation={drill.sim} size={270} />
+            <PvLoopChart simulation={drill.sim} hideHints={feedback === null} size={270} />
             <div className="tele-pill-row">
               <span className="step-chip">HR: {m.hrBpm} bpm</span>
-              <span className="step-chip">EDV: {m.edvMl} mL</span>
-              <span className="step-chip">ESV: {m.esvMl} mL</span>
+              {feedback !== null && (
+                <>
+                  <span className="step-chip">EDV: {m.edvMl} mL</span>
+                  <span className="step-chip">ESV: {m.esvMl} mL</span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -122,7 +132,7 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
         <div className="drill-form-grid">
           <div className={`question-box ${feedback ? (feedback.svOk ? 'is-correct' : 'is-wrong') : ''}`}>
             <div className="q-head">
-              <h4>1. Stroke Volume (SV = EDV − ESV)</h4>
+              <h4>1. Stroke Volume (mL)</h4>
               {feedback && <span className="q-badge">{feedback.svOk ? '✓ Correct' : `✗ ${m.svMl} mL`}</span>}
             </div>
             <div className="inline-input-row">
@@ -133,7 +143,7 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
                 value={svInput}
                 disabled={feedback !== null}
                 onChange={(e) => setSvInput(e.target.value)}
-                placeholder={`${m.edvMl} - ${m.esvMl} = ?`}
+                placeholder="Enter SV (mL)"
                 className="text-input"
               />
               <span className="muted-text">mL</span>
@@ -142,7 +152,7 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
 
           <div className={`question-box ${feedback ? (feedback.efOk ? 'is-correct' : 'is-wrong') : ''}`}>
             <div className="q-head">
-              <h4>2. Ejection Fraction (EF = SV ÷ EDV × 100)</h4>
+              <h4>2. Ejection Fraction (%)</h4>
               {feedback && <span className="q-badge">{feedback.efOk ? '✓ Correct' : `✗ ${m.efPct}%`}</span>}
             </div>
             <div className="inline-input-row">
@@ -153,7 +163,7 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
                 value={efInput}
                 disabled={feedback !== null}
                 onChange={(e) => setEfInput(e.target.value)}
-                placeholder="e.g. 58"
+                placeholder="Enter EF (%)"
                 className="text-input"
               />
               <span className="muted-text">%</span>
@@ -166,7 +176,7 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
               {feedback && <span className="q-badge">{feedback.phaseOk ? '✓ Correct' : `✗ ${PHASE_CATALOG[ms.phase].shortLabel}`}</span>}
             </div>
             <div className="choice-row">
-              {PHASE_ORDER.map((pid) => (
+              {drill.phaseOptions.map((pid) => (
                 <button
                   key={pid}
                   type="button"

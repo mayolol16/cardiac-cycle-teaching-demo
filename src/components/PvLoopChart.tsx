@@ -6,6 +6,7 @@ interface PvLoopChartProps {
   simulation: CycleSimulation;
   normalBaseline?: CycleSimulation | null;
   showNormalGhost?: boolean;
+  hideHints?: boolean;
   phaseU?: number | null;
   size?: number;
 }
@@ -14,6 +15,7 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
   simulation,
   normalBaseline = null,
   showNormalGhost = false,
+  hideHints = false,
   phaseU = null,
   size = 280,
 }) => {
@@ -144,15 +146,19 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
       <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.4" />
 
       {/* Analytical EDPVR & ESPVR Curves */}
-      <path d={buildEdpvrPath()} fill="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.82" />
-      <text x={vToX(186)} y={pToY(evaluateEdpvrPressure(simulation.edpvr, 186)) - 5} fontSize="8" fontWeight="700" fill="#D97706" textAnchor="end">
-        EDPVR
-      </text>
+      {!hideHints && (
+        <>
+          <path d={buildEdpvrPath()} fill="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.82" />
+          <text x={vToX(186)} y={pToY(evaluateEdpvrPressure(simulation.edpvr, 186)) - 5} fontSize="8" fontWeight="700" fill="#D97706" textAnchor="end">
+            EDPVR
+          </text>
 
-      <path d={buildEspvrPath()} fill="none" stroke="#0D9488" strokeWidth="1.4" strokeDasharray="5 3" opacity="0.8" />
-      <text x={vToX(espvrLabelV)} y={Math.max(padT + 10, pToY(espvrLabelP) - 4)} fontSize="8" fontWeight="800" fill="#0D9488" textAnchor="start">
-        ESPVR (Ees {simulation.espvr.ees.toFixed(1)})
-      </text>
+          <path d={buildEspvrPath()} fill="none" stroke="#0D9488" strokeWidth="1.4" strokeDasharray="5 3" opacity="0.8" />
+          <text x={vToX(espvrLabelV)} y={Math.max(padT + 10, pToY(espvrLabelP) - 4)} fontSize="8" fontWeight="800" fill="#0D9488" textAnchor="start">
+            ESPVR (Ees {simulation.espvr.ees.toFixed(1)})
+          </text>
+        </>
+      )}
 
       {/* Normal Ghost PV Loop */}
       {showNormalGhost && normalBaseline && (
@@ -188,17 +194,19 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
       {corners.map((c) => (
         <g key={c.label}>
           <circle cx={vToX(c.s.lvVolume)} cy={pToY(c.s.lvPressure)} r="3.4" fill="#0F172A" stroke="#FFFFFF" strokeWidth="1.1" />
-          <text
-            x={c.x}
-            y={c.y}
-            fontSize="8.3"
-            fontWeight="800"
-            fill="var(--text, #0F172A)"
-            textAnchor={c.anchor}
-            fontFamily="JetBrains Mono, monospace"
-          >
-            {c.label}
-          </text>
+          {!hideHints && (
+            <text
+              x={c.x}
+              y={c.y}
+              fontSize="8.3"
+              fontWeight="800"
+              fill="var(--text, #0F172A)"
+              textAnchor={c.anchor}
+              fontFamily="JetBrains Mono, monospace"
+            >
+              {c.label}
+            </text>
+          )}
         </g>
       ))}
 
@@ -215,13 +223,17 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
       )}
 
       {/* Top SW badge */}
-      <text x={padL + 6} y={13} fontSize="8.5" fontWeight="700" fill="var(--text-muted, #64748B)" fontFamily="JetBrains Mono, monospace">
-        Stroke Work: {(simulation.strokeWorkMmHgMl / 1000).toFixed(2)} L·mmHg
-      </text>
+      {!hideHints && (
+        <text x={padL + 6} y={13} fontSize="8.5" fontWeight="700" fill="var(--text-muted, #64748B)" fontFamily="JetBrains Mono, monospace">
+          Stroke Work: {(simulation.strokeWorkMmHgMl / 1000).toFixed(2)} L·mmHg
+        </text>
+      )}
 
       {/* Axis Labels */}
       <text x={padL + pw / 2} y={h - 7} fontSize="9.6" fontWeight="700" fill="var(--text, #0F172A)" textAnchor="middle">
-        LV Volume (mL) · EDV {simulation.metrics.edvMl} / ESV {simulation.metrics.esvMl}
+        {hideHints
+          ? 'LV Volume (mL)'
+          : `LV Volume (mL) · EDV ${simulation.metrics.edvMl} / ESV ${simulation.metrics.esvMl}`}
       </text>
       <text
         x="12"

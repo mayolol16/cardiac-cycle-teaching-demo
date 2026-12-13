@@ -3,6 +3,7 @@ import {
   buildCustomClassroomCase,
   CLASSROOM_CASES,
   ClassroomCase,
+  getShuffledCaseChoices,
 } from '../classroom/classroomCases';
 import { roomSession, RoomSnapshot } from '../classroom/roomSession';
 import { AnimatedHeartCycleModel } from '../components/AnimatedHeartCycleModel';
@@ -70,6 +71,13 @@ export const StudentClassroomView: React.FC<StudentClassroomViewProps> = ({
     return CLASSROOM_CASES.find((c) => c.id === rs.caseId) ?? CLASSROOM_CASES[0];
   }, [followingInstructor, freeCaseId, rs.customConditionId, rs.caseId]);
 
+  const shuffledChoices = useMemo(
+    () => getShuffledCaseChoices(activeCase, snap.roomCode || activeCase.id),
+    [activeCase, snap.roomCode]
+  );
+
+  const isCaseRevealed = !followingInstructor ? rs.pollStatus === 'revealed' : rs.caseStage === 2 || rs.pollStatus === 'revealed';
+
   const activeSim = useMemo(() => {
     if (followingInstructor && rs.mode === 'orient') return simulateCardiacCycle(rs.orientParams);
     return simulateCardiacCycle(getParamsForCondition(activeCase.conditionId));
@@ -82,7 +90,7 @@ export const StudentClassroomView: React.FC<StudentClassroomViewProps> = ({
     return activeSim.samples[idx];
   }, [activeSim, activeU]);
 
-  const voteSummary = roomSession.getVoteSummary(activeCase.id, activeCase.choices);
+  const voteSummary = roomSession.getVoteSummary(activeCase.id, shuffledChoices);
 
   useEffect(() => {
     if (voteSummary.myVote) {
@@ -325,18 +333,22 @@ export const StudentClassroomView: React.FC<StudentClassroomViewProps> = ({
               <WiggersDiagramCanvas
                 simulation={activeSim}
                 normalBaseline={normalBaseline}
-                showNormalGhost={rs.showNormalGhost || rs.caseStage === 2}
+                showNormalGhost={isCaseRevealed ? true : rs.showNormalGhost}
+                hideHints={!isCaseRevealed}
                 phaseU={rs.casePhaseU}
                 theme={theme}
                 livePointer={currentPointer}
                 pinnedLabels={currentPins}
               />
               <div className="side-models-col">
-                <AnimatedHeartCycleModel sample={activeSample} conditionId={activeCase.conditionId} compact />
+                {isCaseRevealed && (
+                  <AnimatedHeartCycleModel sample={activeSample} conditionId={activeCase.conditionId} compact />
+                )}
                 <PvLoopChart
                   simulation={activeSim}
                   normalBaseline={normalBaseline}
-                  showNormalGhost={rs.showNormalGhost || rs.caseStage === 2}
+                  showNormalGhost={isCaseRevealed ? true : rs.showNormalGhost}
+                  hideHints={!isCaseRevealed}
                   phaseU={rs.casePhaseU}
                   size={260}
                 />
@@ -361,7 +373,7 @@ export const StudentClassroomView: React.FC<StudentClassroomViewProps> = ({
               ) : (
                 <form onSubmit={handleVoteSubmit} className="module-stack" style={{ marginTop: 10 }}>
                   <div className="mcq-list">
-                    {activeCase.choices.map((choiceId, idx) => (
+                    {shuffledChoices.map((choiceId, idx) => (
                       <button
                         key={choiceId}
                         type="button"
@@ -393,7 +405,7 @@ export const StudentClassroomView: React.FC<StudentClassroomViewProps> = ({
                         setReasoningInput(e.target.value);
                         setVoteSavedToast(false);
                       }}
-                      placeholder="e.g. Huge LV-Aorta systolic gradient + diamond systolic murmur"
+                      placeholder="Explain what curves, pressures, volume, or sounds led to your answer…"
                       className="text-input full-width-input"
                     />
                   </div>

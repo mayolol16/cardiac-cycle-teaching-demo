@@ -12,6 +12,7 @@ export interface WiggersDiagramCanvasProps {
   highlightMarkerU?: number | null;
   beatsCount?: 1 | 2;
   theme?: 'light' | 'dark';
+  hideHints?: boolean;
   interactiveTool?: CanvasToolMode;
   livePointer?: { xPct: number; yPct: number } | null;
   pinnedLabels?: Array<{ id: string; xPct: number; yPct: number; text: string }>;
@@ -27,6 +28,7 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
   highlightMarkerU = null,
   beatsCount = 2,
   theme = 'light',
+  hideHints = false,
   interactiveTool = 'none',
   livePointer = null,
   pinnedLabels = [],
@@ -129,7 +131,7 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       padL + ((beatIdx + u) / beatsCount) * plotW;
 
     // Shaded active phase band (on beat 0)
-    if (activeSample) {
+    if (activeSample && !hideHints) {
       const bounds = simulation.phaseBounds[activeSample.phase];
       if (bounds) {
         const x1 = uToX(0, bounds[0]);
@@ -192,27 +194,29 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
     drawBandLabel(bands.phono.y, 'Sounds', 'S1–S4');
 
     // Vertical valve event dashed lines on Beat 0
-    const ve = simulation.valveEvents;
-    const valveLines: Array<{ u: number; tag: string }> = [
-      { u: ve.mvcU, tag: 'MVC' },
-      { u: ve.avoU, tag: 'AVO' },
-      { u: ve.avcU, tag: 'AVC' },
-      { u: ve.mvoU, tag: 'MVO' },
-    ];
-    for (const vl of valveLines) {
-      const vx = uToX(0, vl.u);
-      ctx.save();
-      ctx.strokeStyle = colors.grid;
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(vx, bands.pressure.y);
-      ctx.lineTo(vx, totalHeight - 8);
-      ctx.stroke();
-      ctx.restore();
+    if (!hideHints) {
+      const ve = simulation.valveEvents;
+      const valveLines: Array<{ u: number; tag: string }> = [
+        { u: ve.mvcU, tag: 'MVC' },
+        { u: ve.avoU, tag: 'AVO' },
+        { u: ve.avcU, tag: 'AVC' },
+        { u: ve.mvoU, tag: 'MVO' },
+      ];
+      for (const vl of valveLines) {
+        const vx = uToX(0, vl.u);
+        ctx.save();
+        ctx.strokeStyle = colors.grid;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(vx, bands.pressure.y);
+        ctx.lineTo(vx, totalHeight - 8);
+        ctx.stroke();
+        ctx.restore();
 
-      ctx.fillStyle = colors.muted;
-      ctx.font = '700 9.5px "JetBrains Mono", monospace';
-      ctx.fillText(vl.tag, vx - 9, 15);
+        ctx.fillStyle = colors.muted;
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.fillText(vl.tag, vx - 9, 15);
+      }
     }
 
     // Helper to plot a curve across beatsCount
@@ -288,27 +292,29 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       lx += 26 + ctx.measureText(item.label).width;
     }
 
-    // JVP a, c, v markers on Beat 0 LA trace
-    const jvpMarks = [
-      { u: Math.max(0.03, ve.mvcU - 0.025), txt: 'a' },
-      { u: (ve.mvcU + ve.avoU) * 0.5, txt: 'c' },
-      { u: ve.avcU + 0.06, txt: 'v' },
-    ];
-    ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = colors.la;
-    for (const jm of jvpMarks) {
-      const idx = Math.min(simulation.samples.length - 1, Math.floor(jm.u * simulation.samples.length));
-      const s = simulation.samples[idx];
-      ctx.fillText(jm.txt, uToX(0, jm.u) - 3, pToY(s.laPressure) - 6);
-    }
+    // JVP a, c, v markers and S1-S4 labels on Beat 0 (hidden during blind quizzes)
+    if (!hideHints) {
+      const ve = simulation.valveEvents;
+      const jvpMarks = [
+        { u: Math.max(0.03, ve.mvcU - 0.025), txt: 'a' },
+        { u: (ve.mvcU + ve.avoU) * 0.5, txt: 'c' },
+        { u: ve.avcU + 0.06, txt: 'v' },
+      ];
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = colors.la;
+      for (const jm of jvpMarks) {
+        const idx = Math.min(simulation.samples.length - 1, Math.floor(jm.u * simulation.samples.length));
+        const s = simulation.samples[idx];
+        ctx.fillText(jm.txt, uToX(0, jm.u) - 3, pToY(s.laPressure) - 6);
+      }
 
-    // Sound Labels (S1, S2, S3, S4)
-    ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = colors.phono;
-    ctx.fillText('S1', uToX(0, ve.mvcU + 0.01) - 6, bands.phono.y + 12);
-    ctx.fillText('S2', uToX(0, ve.avcU + 0.01) - 6, bands.phono.y + 12);
-    if (simulation.metrics.hasS3) ctx.fillText('S3', uToX(0, ve.mvoU + 0.085) - 6, bands.phono.y + 12);
-    if (simulation.metrics.hasS4) ctx.fillText('S4', uToX(0, Math.max(0.035, ve.mvcU - 0.025)) - 6, bands.phono.y + 12);
+      ctx.font = '700 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = colors.phono;
+      ctx.fillText('S1', uToX(0, ve.mvcU + 0.01) - 6, bands.phono.y + 12);
+      ctx.fillText('S2', uToX(0, ve.avcU + 0.01) - 6, bands.phono.y + 12);
+      if (simulation.metrics.hasS3) ctx.fillText('S3', uToX(0, ve.mvoU + 0.085) - 6, bands.phono.y + 12);
+      if (simulation.metrics.hasS4) ctx.fillText('S4', uToX(0, Math.max(0.035, ve.mvcU - 0.025)) - 6, bands.phono.y + 12);
+    }
 
     // Highlight Marker (for Stage 2 Drill)
     if (highlightMarkerU !== null) {
@@ -354,6 +360,7 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
     highlightMarkerU,
     beatsCount,
     theme,
+    hideHints,
     renderWidth,
     plotW,
     activeSample,
@@ -403,7 +410,7 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       <div className="mobile-pan-hint">
         ← Swipe horizontally to pan full Wiggers diagram · {onScrubU ? 'Tap/scrub cycle' : 'Inspect curves'} →
       </div>
-      {activeSample && (
+      {activeSample && !hideHints && (
         <div className="wiggers-status-strip">
           <span className="badge badge-blue">{PHASE_CATALOG[activeSample.phase].shortLabel}</span>
           <span className="mono-id">
