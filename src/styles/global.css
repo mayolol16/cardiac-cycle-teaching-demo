@@ -3385,3 +3385,240 @@ svg.unit-circle-svg {
     min-height: 36px;
   }
 }
+
+/* =========================================================================
+   HIGHLIGHT INSPECTOR, ARROW FRAMING, PATHOLOGY, C-A-P & MURMURS
+   ========================================================================= */
+
+.inspect-readout-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--callout-blue-bg);
+  font-size: 0.8rem;
+}
+
+.arrow-intro-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cascade-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.defined-changes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.change-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.change-row strong {
+  display: block;
+  font-size: 0.84rem;
+}
+
+.change-row p {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.change-dir-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.change-dir-badge.is-up {
+  background: rgba(220, 38, 38, 0.14);
+  color: #dc2626;
+}
+
+.change-dir-badge.is-down {
+  background: rgba(2, 132, 199, 0.14);
+  color: #0284c7;
+}
+
+.change-dir-badge.is-same {
+  background: rgba(100, 116, 139, 0.16);
+  color: var(--text-muted);
+}
+
+.change-dir-badge.is-special {
+  background: rgba(13, 148, 136, 0.16);
+  color: #0d9488;
+}
+
+.memory-hook-card {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--rule-ok-border);
+  background: var(--callout-teal-bg);
+}
+
+.memory-mnemonic {
+  font-weight: 800;
+  font-size: 0.92rem;
+  margin-top: 6px;
+}
+
+.memory-story {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.cap-cards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cap-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+.cap-card:hover {
+  border-color: var(--accent-blue);
+}
+
+.cap-card.is-focused {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
+}
+
+.cap-card > div > strong {
+  display: block;
+  font-size: 0.86rem;
+}
+
+.cap-card p {
+  font-size: 0.81rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.cap-letter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-weight: 900;
+  font-size: 1rem;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.cap-letter-badge.is-c {
+  background: #0d9488;
+}
+
+.cap-letter-badge.is-a {
+  background: #dc2626;
+}
+
+.cap-letter-badge.is-p {
+  background: #2563eb;
+}
+
+.auscultation-grid {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.9fr) minmax(0, 1.3fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.maneuver-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.maneuver-badge.is-louder {
+  background: rgba(220, 38, 38, 0.15);
+  color: #dc2626;
+}
+
+.maneuver-badge.is-softer {
+  background: rgba(2, 132, 199, 0.15);
+  color: #0284c7;
+}
+
+.maneuver-badge.is-same {
+  background: rgba(100, 116, 139, 0.15);
+  color: var(--text-muted);
+}
+
+.murmur-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.81rem;
+}
+
+.murmur-matrix-table th,
+.murmur-matrix-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.murmur-matrix-table th {
+  background: var(--surface-subtle);
+  font-weight: 700;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .auscultation-grid,
+  .cascade-steps-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .defined-changes-grid {
+    grid-template-columns: 1fr;
+  }
+}

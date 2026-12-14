@@ -13,6 +13,7 @@ export interface WiggersDiagramCanvasProps {
   beatsCount?: 1 | 2;
   theme?: 'light' | 'dark';
   hideHints?: boolean;
+  enableInspect?: boolean;
   interactiveTool?: CanvasToolMode;
   livePointer?: { xPct: number; yPct: number } | null;
   pinnedLabels?: Array<{ id: string; xPct: number; yPct: number; text: string }>;
@@ -29,6 +30,7 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
   beatsCount = 2,
   theme = 'light',
   hideHints = false,
+  enableInspect = false,
   interactiveTool = 'none',
   livePointer = null,
   pinnedLabels = [],
@@ -39,6 +41,9 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [containerWidth, setContainerWidth] = useState(840);
   const scrubbingRef = useRef(false);
+  const inspectDragStartRef = useRef<number | null>(null);
+  const [hoverRel, setHoverRel] = useState<number | null>(null);
+  const [inspectRange, setInspectRange] = useState<[number, number] | null>(null);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -336,6 +341,36 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       ctx.fillText('QUIZ', mx - 13, bands.pressure.y + 13);
     }
 
+    // Highlighted Inspection Region & Cursor Crosshair (Stage 2 Mechanics Drill)
+    if (enableInspect && inspectRange) {
+      const r0 = Math.min(inspectRange[0], inspectRange[1]);
+      const r1 = Math.max(inspectRange[0], inspectRange[1]);
+      const x1 = padL + r0 * plotW;
+      const x2 = padL + r1 * plotW;
+      if (x2 - x1 >= 3) {
+        ctx.save();
+        ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(2, 132, 199, 0.14)';
+        ctx.fillRect(x1, bands.pressure.y, x2 - x1, totalHeight - bands.pressure.y - 8);
+        ctx.strokeStyle = isDark ? '#38BDF8' : '#0284C7';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(x1, bands.pressure.y, x2 - x1, totalHeight - bands.pressure.y - 8);
+        ctx.restore();
+      }
+    }
+
+    if (enableInspect && hoverRel !== null) {
+      const hx = padL + hoverRel * plotW;
+      ctx.save();
+      ctx.strokeStyle = isDark ? '#38BDF8' : '#0284C7';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(hx, bands.pressure.y);
+      ctx.lineTo(hx, totalHeight - 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Playhead
     if (phaseU !== null) {
       const uNorm = ((phaseU % 1) + 1) % 1;
@@ -361,16 +396,25 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
     beatsCount,
     theme,
     hideHints,
+    enableInspect,
+    hoverRel,
+    inspectRange,
     renderWidth,
     plotW,
     activeSample,
   ]);
 
-  const updateScrubFromEvent = (clientX: number) => {
-    if (!onScrubU || !canvasRef.current) return;
+  const relFromClientX = (clientX: number): number | null => {
+    if (!canvasRef.current) return null;
     const rect = canvasRef.current.getBoundingClientRect();
     const x = clientX - rect.left;
-    const rel = Math.max(0, Math.min(1, (x - padL) / plotW));
+    return Math.max(0, Math.min(1, (x - padL) / plotW));
+  };
+
+  const updateScrubFromEvent = (clientX: number) => {
+    if (!onScrubU) return;
+    const rel = relFromClientX(clientX);
+    if (rel === null) return;
     const u = (rel * beatsCount) % 1;
     onScrubU(Number(u.toFixed(3)));
   };
@@ -387,6 +431,17 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       return;
     }
 
+    if (enableInspect) {
+      const rel = relFromClientX(e.clientX);
+      if (rel !== null) {
+        inspectDragStartRef.current = rel;
+        setHoverRel(rel);
+        setInspectRange([rel, rel]);
+        canvas.setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+
     if (onScrubU) {
       scrubbingRef.current = true;
       canvas.setPointerCapture(e.pointerId);
@@ -395,15 +450,92 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (enableInspect) {
+      const rel = relFromClientX(e.clientX);
+      if (rel !== null) {
+        setHoverRel(rel);
+        if (inspectDragStartRef.current !== null) {
+          setInspectRange([inspectDragStartRef.current, rel]);
+        }
+      }
+      return;
+    }
     if (scrubbingRef.current) updateScrubFromEvent(e.clientX);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (inspectDragStartRef.current !== null) {
+      const start = inspectDragStartRef.current;
+      const rel = relFromClientX(e.clientX) ?? start;
+      inspectDragStartRef.current = null;
+      if (Math.abs(rel - start) < 0.008) {
+        setInspectRange(null);
+        setHoverRel(rel);
+      } else {
+        setInspectRange([Math.min(start, rel), Math.max(start, rel)]);
+      }
+      try {
+        canvasRef.current?.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+      return;
+    }
     if (scrubbingRef.current) {
       scrubbingRef.current = false;
       canvasRef.current?.releasePointerCapture(e.pointerId);
     }
   };
+
+  const inspectStats = useMemo(() => {
+    if (!enableInspect || simulation.samples.length === 0) return null;
+    const samples = simulation.samples;
+    if (inspectRange) {
+      const r0 = Math.min(inspectRange[0], inspectRange[1]);
+      const r1 = Math.max(inspectRange[0], inspectRange[1]);
+      if (r1 - r0 >= 0.008) {
+        const subset: typeof samples = [];
+        for (const s of samples) {
+          for (let b = 0; b < beatsCount; b++) {
+            const rel = (b + s.u) / beatsCount;
+            if (rel >= r0 && rel <= r1) subset.push(s);
+          }
+        }
+        const list = subset.length > 0 ? subset : [samples[Math.min(samples.length - 1, Math.floor(((r0 * beatsCount) % 1) * samples.length))]];
+        const vols = list.map((s) => s.lvVolume);
+        const lvs = list.map((s) => s.lvPressure);
+        const aos = list.map((s) => s.aorticPressure);
+        const las = list.map((s) => s.laPressure);
+        const minV = Math.round(Math.min(...vols));
+        const maxV = Math.round(Math.max(...vols));
+        return {
+          mode: 'range' as const,
+          minV,
+          maxV,
+          deltaV: maxV - minV,
+          minLv: Math.round(Math.min(...lvs)),
+          maxLv: Math.round(Math.max(...lvs)),
+          minAo: Math.round(Math.min(...aos)),
+          maxAo: Math.round(Math.max(...aos)),
+          minLa: Math.round(Math.min(...las)),
+          maxLa: Math.round(Math.max(...las)),
+        };
+      }
+    }
+    if (hoverRel !== null) {
+      const u = (hoverRel * beatsCount) % 1;
+      const idx = Math.min(samples.length - 1, Math.floor(u * samples.length));
+      const s = samples[idx];
+      return {
+        mode: 'cursor' as const,
+        lv: Math.round(s.lvPressure),
+        ao: Math.round(s.aorticPressure),
+        la: Math.round(s.laPressure),
+        vol: Math.round(s.lvVolume),
+      };
+    }
+    return null;
+  }, [enableInspect, simulation.samples, inspectRange, hoverRel, beatsCount]);
 
   return (
     <div ref={containerRef} className="ecg-canvas-wrapper">
@@ -442,8 +574,17 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
+            onPointerLeave={() => {
+              if (enableInspect && inspectDragStartRef.current === null && !inspectRange) {
+                setHoverRel(null);
+              }
+            }}
             className={`ecg-canvas ${
-              interactiveTool !== 'none' ? 'tool-marking touch-lock' : onScrubU ? 'scrub-cursor touch-lock' : ''
+              interactiveTool !== 'none'
+                ? 'tool-marking touch-lock'
+                : enableInspect || onScrubU
+                  ? 'scrub-cursor touch-lock'
+                  : ''
             }`}
           />
 
@@ -468,6 +609,41 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
           )}
         </div>
       </div>
+
+      {enableInspect && (
+        <div className="inspect-readout-bar">
+          {!inspectStats && (
+            <span className="muted-text">
+              Hover, tap, or drag across any Wiggers region to highlight it and inspect exact pressure &amp; volume numbers.
+            </span>
+          )}
+          {inspectStats?.mode === 'cursor' && (
+            <span className="mono-id">
+              Cursor → <strong>LV: {inspectStats.lv} mmHg</strong> · <strong>Ao: {inspectStats.ao} mmHg</strong> ·{' '}
+              <strong>LA: {inspectStats.la} mmHg</strong> · <strong>LV Vol: {inspectStats.vol} mL</strong>
+            </span>
+          )}
+          {inspectStats?.mode === 'range' && (
+            <>
+              <span className="mono-id">
+                Highlighted Region → <strong>LV Vol: {inspectStats.minV}–{inspectStats.maxV} mL</strong> (Δ{' '}
+                <strong>{inspectStats.deltaV} mL</strong>) · <strong>LV: {inspectStats.minLv}–{inspectStats.maxLv}</strong> ·{' '}
+                <strong>Ao: {inspectStats.minAo}–{inspectStats.maxAo} mmHg</strong>
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                onClick={() => {
+                  setInspectRange(null);
+                  setHoverRel(null);
+                }}
+              >
+                Clear
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 };

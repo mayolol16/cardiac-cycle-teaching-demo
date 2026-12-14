@@ -35,6 +35,8 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
   } | null>(null);
 
   // Mode 2: Step 1 Arrow Matrix state
+  const [arrowIntroDone, setArrowIntroDone] = useState(false);
+  const [showArrowGuide, setShowArrowGuide] = useState(false);
   const [arrowPicks, setArrowPicks] = useState<Record<number, ArrowDir>>({});
   const [arrowChecked, setArrowChecked] = useState(false);
 
@@ -161,16 +163,31 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
       {drillMode === 'mechanics' && (
         <>
           <section className="card">
+            <div className="guided-prompt-box" style={{ marginBottom: 12 }}>
+              <strong>Inspect Without Spoilers:</strong>
+              <p>
+                Hover, tap, or <strong>click-and-drag across any region</strong> of the Wiggers diagram or PV loop below to
+                highlight it and read exact raw pressures &amp; volumes before computing SV and EF.
+              </p>
+            </div>
             <div className="cycle-visuals-grid">
               <WiggersDiagramCanvas
+                key={`wig-${seed}`}
                 simulation={drill.sim}
                 highlightMarkerU={drill.markerU}
                 hideHints={feedback === null}
+                enableInspect
                 beatsCount={1}
                 theme={theme}
               />
               <div className="side-models-col">
-                <PvLoopChart simulation={drill.sim} hideHints={feedback === null} size={270} />
+                <PvLoopChart
+                  key={`pv-${seed}`}
+                  simulation={drill.sim}
+                  hideHints={feedback === null}
+                  enableInspect
+                  size={270}
+                />
                 <div className="tele-pill-row">
                   <span className="step-chip">HR: {m.hrBpm} bpm</span>
                   {feedback !== null && (
@@ -302,8 +319,74 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
       )}
 
       {/* DRILL MODE 2: USMLE STEP 1 UP/DOWN ARROW MATRIX */}
-      {drillMode === 'arrows' && (
+      {drillMode === 'arrows' && !arrowIntroDone && (
+        <section className="card arrow-intro-card">
+          <div className="module-top-row">
+            <div>
+              <span className="badge badge-red">Orientation · How to Solve NBME Step 1 Arrow Questions</span>
+              <h3 style={{ marginTop: 6 }}>Think in Causal Chains, Not Isolated Facts</h3>
+              <p className="muted-text" style={{ marginTop: 4 }}>
+                Every Step 1 arrow vignette tests whether you can separate the <strong>acute mechanical insult</strong> from
+                the <strong>homeostatic reflex response</strong> across 3 quick links.
+              </p>
+            </div>
+          </div>
+
+          <div className="cascade-steps-grid">
+            <div className="teaching-callout neutral">
+              <strong>1. Pinpoint the Primary Insult</strong>
+              <p>Ask what the drug, bleed, shunt, or bedside maneuver touches FIRST (e.g., vascular smooth muscle, blood volume, intrathoracic pressure, or ion channel).</p>
+            </div>
+            <div className="teaching-callout neutral">
+              <strong>2. Trace Direct Mechanics</strong>
+              <p>Connect the direct hydraulic equations: <code>MAP ≈ CO × TPR</code>, <code>SV = EDV − ESV</code>, and <code>P_msf → Venous Return</code>.</p>
+            </div>
+            <div className="teaching-callout neutral">
+              <strong>3. Layer Baroreceptors &amp; Chamber Effects</strong>
+              <p>If MAP shifts, baroreceptors (CN IX/X) fire an opposing autonomic reflex on HR &amp; TPR; if EDV shrinks, look for louder HCM/MVP murmurs.</p>
+            </div>
+          </div>
+
+          <div className="teaching-callout" style={{ marginTop: 4 }}>
+            <strong>Worked Example · Acute IV Nitroprusside (Arteriolar + Venous Dilator)</strong>
+            <p>
+              <strong>Step 1:</strong> Dilates arterioles &amp; veins → <strong>TPR ↓</strong> and <strong>P_msf ↓</strong>.
+              {' '}<strong>Step 2:</strong> Lower TPR + lower preload drop <strong>MAP ↓</strong>.
+              {' '}<strong>Step 3:</strong> Less carotid sinus stretch (<strong>CN IX ↓</strong>) triggers sympathetic compensation → <strong>Reflex Heart Rate ↑</strong>.
+            </p>
+          </div>
+
+          <div className="drill-action-bar">
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => setArrowIntroDone(true)}>
+              Start Step 1 Arrow Challenge →
+            </button>
+          </div>
+        </section>
+      )}
+
+      {drillMode === 'arrows' && arrowIntroDone && (
         <section className="card">
+          <div className="module-top-row" style={{ marginBottom: 10 }}>
+            <span className="badge badge-red">NBME Step 1 Arrow Challenge · Active Vignette</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => setShowArrowGuide((g) => !g)}
+            >
+              {showArrowGuide ? 'Hide Reasoning Guide' : 'How to Solve Arrows (?)'}
+            </button>
+          </div>
+
+          {showArrowGuide && (
+            <div className="teaching-callout neutral" style={{ marginBottom: 10 }}>
+              <strong>3-Step Arrow Checklist:</strong>
+              <p>
+                (1) Direct target insult → (2) Immediate mechanics (TPR, P_msf, EDV/ESV, MAP = CO × TPR) → (3) Baroreceptor
+                reflex (CN IX/X) or valve geometry (HCM/MVP).
+              </p>
+            </div>
+          )}
+
           <div className="guided-prompt-box">
             <strong>NBME Step 1 Arrow Challenge:</strong>
             <p>{drill.arrowScenario.vignette}</p>

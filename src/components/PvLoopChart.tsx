@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { evaluateEdpvrPressure, evaluateEspvrPressure } from '../cycle/physiology';
 import { CycleSimulation } from '../cycle/types';
 
@@ -7,6 +7,8 @@ interface PvLoopChartProps {
   normalBaseline?: CycleSimulation | null;
   showNormalGhost?: boolean;
   hideHints?: boolean;
+  enableInspect?: boolean;
+  showCapOverlay?: boolean;
   phaseU?: number | null;
   size?: number;
 }
@@ -16,14 +18,21 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
   normalBaseline = null,
   showNormalGhost = false,
   hideHints = false,
+  enableInspect = false,
+  showCapOverlay = false,
   phaseU = null,
   size = 280,
 }) => {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const dragStartRef = useRef<{ v: number; p: number } | null>(null);
+  const [hoverSample, setHoverSample] = useState<{ vol: number; press: number } | null>(null);
+  const [boxVP, setBoxVP] = useState<{ v1: number; v2: number; p1: number; p2: number } | null>(null);
+  const hasCapBar = showCapOverlay && !hideHints;
   const w = 310;
-  const h = 266;
+  const h = hasCapBar ? 286 : 266;
   const padL = 46;
   const padR = 16;
-  const padT = 20;
+  const padT = hasCapBar ? 40 : 20;
   const padB = 40;
   const pw = w - padL - padR;
   const ph = h - padT - padB;
@@ -114,14 +123,129 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
 
   const pTicks = pMax > 200 ? [40, 80, 120, 160, 200] : [40, 80, 120, 160];
 
-  return (
+  const coordsFromPointer = (clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const sx = ((clientX - rect.left) / rect.width) * w;
+    const sy = ((clientY - rect.top) / rect.height) * h;
+    const v = vMin + Math.max(0, Math.min(1, (sx - padL) / pw)) * (vMax - vMin);
+    const p = pMin + Math.max(0, Math.min(1, (padT + ph - sy) / ph)) * (pMax - pMin);
+    return { v, p };
+  };
+
+  const snapLoopPoint = (v: number, p: number) => {
+    let best = simulation.samples[0];
+    let bestDist = Infinity;
+    const vSpan = vMax - vMin;
+    const pSpan = pMax - pMin;
+    for (const s of simulation.samples) {
+      const dv = (s.lvVolume - v) / vSpan;
+      const dp = (s.lvPressure - p) / pSpan;
+      const d = dv * dv + dp * dp;
+      if (d < bestDist) {
+        bestDist = d;
+        best = s;
+      }
+    }
+    return best;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!enableInspect) return;
+    const pt = coordsFromPointer(e.clientX, e.clientY);
+    if (!pt) return;
+    dragStartRef.current = pt;
+    setBoxVP({ v1: pt.v, v2: pt.v, p1: pt.p, p2: pt.p });
+    const nearest = snapLoopPoint(pt.v, pt.p);
+    setHoverSample({ vol: nearest.lvVolume, press: nearest.lvPressure });
+    svgRef.current?.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!enableInspect) return;
+    const pt = coordsFromPointer(e.clientX, e.clientY);
+    if (!pt) return;
+    const nearest = snapLoopPoint(pt.v, pt.p);
+    setHoverSample({ vol: nearest.lvVolume, press: nearest.lvPressure });
+    if (dragStartRef.current) {
+      setBoxVP({ v1: dragStartRef.current.v, v2: pt.v, p1: dragStartRef.current.p, p2: pt.p });
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dragStartRef.current) return;
+    const start = dragStartRef.current;
+    const pt = coordsFromPointer(e.clientX, e.clientY) ?? start;
+    dragStartRef.current = null;
+    if (Math.abs(pt.v - start.v) < 3 && Math.abs(pt.p - start.p) < 4) {
+      setBoxVP(null);
+    } else {
+      setBoxVP({
+        v1: Math.min(start.v, pt.v),
+        v2: Math.max(start.v, pt.v),
+        p1: Math.min(start.p, pt.p),
+        p2: Math.max(start.p, pt.p),
+      });
+    }
+    try {
+      svgRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const inspectBoxStats = useMemo(() => {
+    if (!enableInspect || !boxVP) return null;
+    const loV = Math.min(boxVP.v1, boxVP.v2);
+    const hiV = Math.max(boxVP.v1, boxVP.v2);
+    const loP = Math.min(boxVP.p1, boxVP.p2);
+    const hiP = Math.max(boxVP.p1, boxVP.p2);
+    if (hiV - loV < 3 && hiP - loP < 4) return null;
+    const inside = simulation.samples.filter(
+      (s) => s.lvVolume >= loV && s.lvVolume <= hiV && s.lvPressure >= loP && s.lvPressure <= hiP
+    );
+    if (inside.length > 0) {
+      const vols = inside.map((s) => s.lvVolume);
+      const ps = inside.map((s) => s.lvPressure);
+      const minV = Math.round(Math.min(...vols));
+      const maxV = Math.round(Math.max(...vols));
+      return {
+        hasLoopPoints: true,
+        minV,
+        maxV,
+        spanV: maxV - minV,
+        minP: Math.round(Math.min(...ps)),
+        maxP: Math.round(Math.max(...ps)),
+      };
+    }
+    return {
+      hasLoopPoints: false,
+      minV: Math.round(loV),
+      maxV: Math.round(hiV),
+      spanV: Math.round(hiV - loV),
+      minP: Math.round(loP),
+      maxP: Math.round(hiP),
+    };
+  }, [enableInspect, boxVP, simulation.samples]);
+
+  const svgNode = (
     <svg
+      ref={svgRef}
       viewBox={`0 0 ${w} ${h}`}
       width={size}
       height={Math.round(size * (h / w))}
-      className="pv-loop-svg"
+      className={`pv-loop-svg ${enableInspect ? 'scrub-cursor touch-lock' : ''}`}
       role="img"
       aria-label="Left Ventricular Pressure-Volume Loop with analytical ESPVR and EDPVR"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onPointerLeave={() => {
+        if (enableInspect && !dragStartRef.current && !boxVP) setHoverSample(null);
+      }}
     >
       {/* Grid lines */}
       {[50, 100, 150].map((v) => (
@@ -222,6 +346,50 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
         />
       )}
 
+      {/* C-A-P Directional Visual Frame Header Band (strictly above plot area) */}
+      {hasCapBar && (
+        <g aria-label="C-A-P shift overlay">
+          <rect x={padL} y={19} width="76" height="16" rx="4" fill="rgba(13, 148, 136, 0.14)" stroke="#0D9488" strokeWidth="1" />
+          <text x={padL + 38} y={30} fontSize="7.4" fontWeight="800" fill="#0D9488" textAnchor="middle">
+            ← C (Inotropy)
+          </text>
+
+          <rect x={padL + 81} y={19} width="94" height="16" rx="4" fill="rgba(220, 38, 38, 0.12)" stroke="#DC2626" strokeWidth="1" />
+          <text x={padL + 128} y={30} fontSize="7.4" fontWeight="800" fill="#DC2626" textAnchor="middle">
+            ↑ A (Afterload ↑/Thin)
+          </text>
+
+          <rect x={padL + 180} y={19} width="68" height="16" rx="4" fill="rgba(37, 99, 235, 0.14)" stroke="#2563EB" strokeWidth="1" />
+          <text x={padL + 214} y={30} fontSize="7.4" fontWeight="800" fill="#2563EB" textAnchor="middle">
+            P (Preload) →
+          </text>
+        </g>
+      )}
+
+      {/* Drag Highlight Box & Hover Dot (Stage 2 Inspect) */}
+      {enableInspect && inspectBoxStats && boxVP && (
+        <rect
+          x={vToX(Math.min(boxVP.v1, boxVP.v2))}
+          y={pToY(Math.max(boxVP.p1, boxVP.p2))}
+          width={Math.max(2, Math.abs(vToX(boxVP.v2) - vToX(boxVP.v1)))}
+          height={Math.max(2, Math.abs(pToY(boxVP.p1) - pToY(boxVP.p2)))}
+          fill="rgba(2, 132, 199, 0.16)"
+          stroke="#0284C7"
+          strokeWidth="1.5"
+          strokeDasharray="4 2"
+        />
+      )}
+      {enableInspect && hoverSample && !dragStartRef.current && (
+        <circle
+          cx={vToX(hoverSample.vol)}
+          cy={pToY(hoverSample.press)}
+          r="5"
+          fill="#0D9488"
+          stroke="#FFFFFF"
+          strokeWidth="1.8"
+        />
+      )}
+
       {/* Top SW badge */}
       {!hideHints && (
         <text x={padL + 6} y={13} fontSize="8.5" fontWeight="700" fill="var(--text-muted, #64748B)" fontFamily="JetBrains Mono, monospace">
@@ -247,5 +415,48 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
         LV Pressure (mmHg)
       </text>
     </svg>
+  );
+
+  if (!enableInspect) return svgNode;
+
+  return (
+    <div className="module-stack" style={{ gap: 8 }}>
+      {svgNode}
+      <div className="inspect-readout-bar">
+        {!inspectBoxStats && !hoverSample && (
+          <span className="muted-text">Hover loop or drag a box to highlight &amp; read exact (Vol, Press)</span>
+        )}
+        {!inspectBoxStats && hoverSample && (
+          <span className="mono-id">
+            Point → <strong>Vol: {Math.round(hoverSample.vol)} mL</strong> ·{' '}
+            <strong>Press: {Math.round(hoverSample.press)} mmHg</strong>
+          </span>
+        )}
+        {inspectBoxStats && (
+          <>
+            <span className="mono-id">
+              {inspectBoxStats.hasLoopPoints ? 'Highlighted Loop' : 'Box Range'} →{' '}
+              <strong>
+                Vol: {inspectBoxStats.minV}–{inspectBoxStats.maxV} mL
+              </strong>{' '}
+              (Span <strong>{inspectBoxStats.spanV} mL</strong>) ·{' '}
+              <strong>
+                Press: {inspectBoxStats.minP}–{inspectBoxStats.maxP} mmHg
+              </strong>
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline"
+              onClick={() => {
+                setBoxVP(null);
+                setHoverSample(null);
+              }}
+            >
+              Clear
+            </button>
+          </>
+        )}
+      </div>
+    </div>
   );
 };

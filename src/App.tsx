@@ -4,6 +4,7 @@ import { InstructorConsoleView } from './views/InstructorConsoleView';
 import { CycleOrientationModule } from './modules/CycleOrientationModule';
 import { HemodynamicsDrillModule } from './modules/HemodynamicsDrillModule';
 import { PathologyAtlasModule } from './modules/PathologyAtlasModule';
+import { HeartSoundsMurmursModule } from './modules/HeartSoundsMurmursModule';
 import { CycleChallengeModule } from './modules/CycleChallengeModule';
 import { CycleBlitzModule } from './modules/CycleBlitzModule';
 
@@ -12,7 +13,7 @@ type AppRoute =
   | { kind: 'instructor' }
   | { kind: 'take-home' };
 
-type TakeHomeStage = 'orientation' | 'drill' | 'atlas' | 'challenge' | 'blitz';
+type TakeHomeStage = 'orientation' | 'drill' | 'atlas' | 'murmurs' | 'challenge' | 'blitz';
 
 interface StageDef {
   id: TakeHomeStage;
@@ -22,11 +23,12 @@ interface StageDef {
 }
 
 const STAGES: StageDef[] = [
-  { id: 'orientation', num: '01', label: 'Physiology Foundations', desc: 'APs, Guyton, Starling & Cycle' },
-  { id: 'drill', num: '02', label: 'Step 1 Physiology Drills', desc: 'Arrows, Formulas & Wiggers' },
-  { id: 'atlas', num: '03', label: 'Pathology Atlas', desc: 'Murmurs, Lesions & Failure' },
-  { id: 'challenge', num: '04', label: 'Spaced-Repetition MCQ', desc: 'Mastery & Due Queue' },
-  { id: 'blitz', num: '05', label: 'Speed Blitz & Leaderboard', desc: 'For-Fun Timed Diagnosis' },
+  { id: 'orientation', num: '01', label: 'Physiology Foundations', desc: 'POGIL: APs, Guyton, Starling & Cycle' },
+  { id: 'drill', num: '02', label: 'Step 1 Physiology Drills', desc: 'Inspect, Arrows & Formulas' },
+  { id: 'atlas', num: '03', label: 'Pathology Atlas', desc: 'Reason, Define Changes & Memory Hooks' },
+  { id: 'murmurs', num: '04', label: 'Heart Sounds & Murmurs', desc: 'Locations, Maneuvers & Hooks' },
+  { id: 'challenge', num: '05', label: 'Spaced-Repetition MCQ', desc: 'Mastery & Due Queue' },
+  { id: 'blitz', num: '06', label: 'Speed Blitz & Leaderboard', desc: 'For-Fun Timed Diagnosis' },
 ];
 
 const THEME_STORAGE_KEY = 'cardiac-studio-theme';
@@ -194,7 +196,10 @@ export const App: React.FC = () => {
               <HemodynamicsDrillModule theme={theme} onGoToAtlas={() => setStage('atlas')} />
             )}
             {stage === 'atlas' && (
-              <PathologyAtlasModule theme={theme} onGoToChallenge={() => setStage('challenge')} />
+              <PathologyAtlasModule theme={theme} onGoToMurmurs={() => setStage('murmurs')} />
+            )}
+            {stage === 'murmurs' && (
+              <HeartSoundsMurmursModule theme={theme} onGoToChallenge={() => setStage('challenge')} />
             )}
             {stage === 'challenge' && <CycleChallengeModule theme={theme} />}
             {stage === 'blitz' && <CycleBlitzModule theme={theme} />}

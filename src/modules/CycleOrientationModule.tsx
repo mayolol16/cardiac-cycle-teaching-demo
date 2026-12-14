@@ -256,6 +256,50 @@ const STEP2_STARLING_CASES: PogilCaseConfig[] = [
     step1Rule:
       'Acute ↑ Afterload raises ESV and initially cuts SV; retained volume increases subsequent EDV (Starling) to restore SV against high pressure.',
   },
+  {
+    id: 'poiseuille_fick_vasodilation',
+    label: 'Arteriolar Dilation (Poiseuille r⁴ & Fick)',
+    clinicalStem:
+      'Suppose systemic arterioles suddenly dilate so average luminal radius increases ~1.3× (total arteriolar resistance falls sharply by 1 / r⁴) while blood viscosity and vessel length remain constant.',
+    explorePrompt:
+      'Use R = 8ηL / (πr⁴) and MAP ≈ CO × TPR to predict the immediate arterial pressure drop before baroreceptors fire.',
+    effectQuestion:
+      'Why does Poiseuille’s 4th-power radius law cause a steep immediate drop in TPR and Mean Arterial Pressure (MAP) upon arteriolar dilation?',
+    effectChoices: [
+      'Resistance varies inversely with radius⁴ (doubling radius cuts R to 1/16), so modest dilation slashes TPR and acutely drops MAP (even with mild ↓ESV)',
+      'Resistance varies linearly with 1/r, so arteriolar radius barely affects MAP until veins constrict',
+      'Wider arterioles increase blood viscosity fourfold, raising aortic pressure before CO changes',
+      'Fick oxygen consumption drops to zero immediately as arterioles widen',
+    ],
+    effectCorrectIndex: 0,
+    effectArrows: [
+      { variable: 'Total Peripheral Resistance (TPR)', expected: 'down' },
+      { variable: 'Mean Arterial Pressure (MAP)', expected: 'down' },
+    ],
+    effectTitle: 'Poiseuille r⁴ Resistance Collapse',
+    effectMechanism:
+      'Because R ∝ 1 / r⁴, small increases in arteriolar radius drop TPR drastically (a 2× radius increase drops R to 1/16). Acute drop in afterload lowers MAP and speeds LV emptying slightly.',
+    compPrompt:
+      'How do the cardiovascular system and peripheral tissues compensate, and how would you measure the new Cardiac Output clinically using the Fick Principle (VO₂ = 250 mL/min)?',
+    compQuestion:
+      'Which baroreceptor reflex + Fick relationship stabilizes oxygen delivery after widespread arteriolar vasodilation?',
+    compChoices: [
+      'Baroreceptors boost sympathetic ↑HR & ↑contractility (lifting CO = HR × SV back up); by Fick, CO = VO₂ ÷ (CaO₂ − CvO₂)',
+      'Vagal M2 output slows HR to 45 bpm while mixed venous O₂ drops to match arterial O₂ exactly',
+      'Hypotension triggers ANP release to lower preload further until SV stabilizes',
+      'Fick CO equals (CaO₂ − CvO₂) ÷ VO₂ regardless of heart rate compensation',
+    ],
+    compCorrectIndex: 0,
+    compArrows: [
+      { variable: 'Sympathetic HR & Contractility', expected: 'up' },
+      { variable: 'Compensatory Cardiac Output (CO)', expected: 'up' },
+    ],
+    compTitle: 'Sympathetic High-Output Rescue + Fick Balance',
+    compMechanism:
+      'Carotid unloading boosts β1 HR and contractility (pushing CO up along a steeper Starling curve) to restore MAP = CO × TPR. At steady state, Fick Principle states CO = VO₂ ÷ (CaO₂ − CvO₂), so higher CO narrows the arterial–venous O₂ extraction gap unless VO₂ rises.',
+    step1Rule:
+      'Poiseuille: R ∝ 1/r⁴ (½r → 16× R). MAP = CO × TPR. Fick Principle: CO = O₂ Consumption ÷ (CaO₂ − CvO₂).',
+  },
 ];
 
 const STEP4_PV_CASES: PogilCaseConfig[] = [
@@ -343,6 +387,51 @@ const STEP4_PV_CASES: PogilCaseConfig[] = [
     step1Rule:
       'Systolic failure flattens ESPVR (↑ESV, ↓SV); chronic preload compensation shifts EDV right on EDPVR (↑↑LVEDP → pulmonary congestion).',
   },
+  {
+    id: 'pv_preload_shift',
+    label: 'Acute ↑ Preload (IV Fluid Bolus)',
+    clinicalStem:
+      'Starting from the Baseline PV Loop, a healthy adult receives a rapid 1 L IV saline infusion raising venous return (1.28× preload) while contractility and TPR stay constant.',
+    explorePrompt:
+      'Track Bottom-Right EDV along EDPVR vs. Top-Left ESV along ESPVR when extra diastolic volume enters a normal ventricle.',
+    effectQuestion:
+      'On the PV loop, how does pure ↑ Preload shift the loop corners and Stroke Volume before reflex compensation?',
+    effectChoices: [
+      'Bottom-Right EDV shifts sharply RIGHT along EDPVR while Top-Left ESV stays nearly constant → wider loop (↑SV)',
+      'Top-Left ESV shifts far left below 25 mL while EDV shrinks to 95 mL',
+      'Loop grows taller and narrower with LV systolic pressure surging to 180 mmHg',
+      'Isovolumetric relaxation tilts backward from aortic valve insufficiency',
+    ],
+    effectCorrectIndex: 0,
+    effectArrows: [
+      { variable: 'EDV (Bottom-Right Corner)', expected: 'up' },
+      { variable: 'ESV (Top-Left Corner)', expected: 'same' },
+      { variable: 'Stroke Volume (Width)', expected: 'up' },
+    ],
+    effectTitle: 'Rightward Expansion Along EDPVR ("P = Right")',
+    effectMechanism:
+      'Added venous volume pushes Bottom-Right EDV rightward along EDPVR; because afterload and ESPVR haven’t moved, ejection ends at essentially the same ESV — widening Stroke Volume!',
+    compPrompt:
+      'As atrial stretch and MAP rise over time, how do ANP/BNP release and baroreceptor sympathetic withdrawal bring the PV loop back toward baseline?',
+    compQuestion:
+      'Which compensatory response restores normal loop width after volume overload?',
+    compChoices: [
+      'ANP/BNP natriuresis & venodilation + baroreceptor withdrawal pull Bottom-Right EDV leftward toward baseline',
+      'RAAS activation adds extra salt/water to shift EDV even farther right',
+      'Marked arterial vasoconstriction drives systolic LV peak pressure to 190 mmHg',
+      'ESPVR flattens downward until Ejection Fraction drops to 30%',
+    ],
+    compCorrectIndex: 0,
+    compArrows: [
+      { variable: 'EDV (Return Toward Baseline)', expected: 'down' },
+      { variable: 'Stroke Volume (Return Toward Baseline)', expected: 'down' },
+    ],
+    compTitle: 'ANP + Baroreflex Unload Preload Toward Normal',
+    compMechanism:
+      'Atrial stretch releases ANP/BNP to excrete Na⁺/water and dilate capacitance veins while baroreceptors lower sympathetic tone — sliding EDV smoothly back leftward to baseline.',
+    step1Rule:
+      '↑ Preload shifts the loop RIGHT along EDPVR (↑EDV, ↔ESV, ↑SV); ANP and venodilation shift EDV back leftward.',
+  },
 ];
 
 const STEP5_CORONARY_CASES: PogilCaseConfig[] = [
@@ -387,6 +476,50 @@ const STEP5_CORONARY_CASES: PogilCaseConfig[] = [
       'Working myocytes release Adenosine, NO, and CO₂, dilating coronary resistance arterioles (R ∝ 1/r⁴). Why does angina hit in coronary atherosclerosis? A fixed >70% stenosis ALREADY exhausts downstream metabolic dilation at rest, leaving zero vasodilatory reserve during tachycardia!',
     step1Rule:
       'LCA perfuses in diastole (CPP = DBP − LVEDP). Heart O₂ extraction is ~75% maximal at rest → ↑demand requires Adenosine/NO vasodilation.',
+  },
+  {
+    id: 'afib_atrial_kick',
+    label: 'Loss of Atrial Systole (Afib)',
+    clinicalStem:
+      'Inspect Phase 1 (Atrial Systole) right after the P wave on the Baseline Wiggers Diagram. Suppose a patient abruptly develops Atrial Fibrillation, eliminating coordinated atrial contraction.',
+    explorePrompt:
+      'Notice how ~80% of passive filling (Rapid Filling + Diastasis) finishes BEFORE Atrial Systole even starts.',
+    effectQuestion:
+      'Immediately upon losing organized Atrial Systole, which electrical, JVP, and LV volume changes occur?',
+    effectChoices: [
+      'P waves and the JVP "a" wave vanish; LV loses the final ~15–20% active preload kick (mild ↓EDV)',
+      'S2 and the dicrotic notch vanish while all ~80% of passive diastolic filling stops completely',
+      'QRS widens past 180 ms and the JVP "v" wave disappears',
+      'Isovolumetric contraction lengthens to 500 ms with doubled Stroke Volume',
+    ],
+    effectCorrectIndex: 0,
+    effectArrows: [
+      { variable: 'End-Diastolic Volume (EDV)', expected: 'down' },
+      { variable: 'JVP "a" Wave & P Wave', expected: 'down' },
+    ],
+    effectTitle: 'Atrial Kick Lost (~15–20% Preload Fraction)',
+    effectMechanism:
+      'Chaotic atrial depolarization abolishes coordinated atrial systole — erasing the P wave and JVP "a" wave. Normally passive early filling already supplied ~80% of LV volume, so EDV dips moderately.',
+    compPrompt:
+      'Compare a healthy 25-year-old vs. a 75-year-old with stiff concentric LV hypertrophy (AS or HTN) when both lose their atrial kick!',
+    compQuestion:
+      'Why does passive early filling preserve CO in a compliant young heart, whereas losing atrial systole triggers acute flash pulmonary edema in severe LVH/AS?',
+    compChoices: [
+      'Compliant hearts refill almost completely during passive early diastole; stiff hypertrophied LVs depend heavily on high-pressure late atrial kick to stretch sarcomeres (EDV↓ → ↓↓SV)',
+      'Stiff ventricles have doubled passive compliance so they actually gain EDV during Afib',
+      'Atrial fibrillation triggers immediate mitral valve calcification only in older patients',
+      'Vagal M2 compensation restores the JVP "a" wave without SA node pacing',
+    ],
+    compCorrectIndex: 0,
+    compArrows: [
+      { variable: 'Dependence on Atrial Kick (in Stiff LVH)', expected: 'up' },
+      { variable: 'Passive Rapid Filling Share (Normal LV)', expected: 'up' },
+    ],
+    compTitle: 'Passive Reserve vs. Stiff-LV Preload Dependence',
+    compMechanism:
+      'In a normal compliant LV, early Rapid Passive Filling carries ~80% of preload, cushioning loss of atrial kick. In a stiff, hypertrophied LV (steep EDPVR, audible S4 at baseline), passive filling stalls — making the ~20–30% atrial kick essential for adequate EDV and cardiac output!',
+    step1Rule:
+      'Phase 1 Atrial Systole provides ~15–20% of EDV normally (makes a wave & S4); passive Rapid Filling supplies ~80%. Stiff LV (AS/HFpEF) decompensates acutely in Afib.',
   },
 ];
 
@@ -456,6 +589,50 @@ const STEP6_S2_CASES: PogilCaseConfig[] = [
       'Because the atria communicate openly, ↑ systemic venous return during inspiration simply offsets the L→R atrial shunt. Total RA→RV inflow (and LV outflow) stays balanced across breathing — locking A2–P2 spacing fixed!',
     step1Rule:
       'ASD = Wide & FIXED S2 split across both inspiration and expiration due to balanced bi-atrial volume transmission.',
+  },
+  {
+    id: 'jvp_waves_cannon_v',
+    label: 'JVP Waves (a, c, v & Cannon a)',
+    clinicalStem:
+      'Use the JVP buttons above the Wiggers Diagram to locate the normal baseline a-wave (Atrial Kick), c-wave (Tricuspid upward bulge during IVC), and v-wave (passive venous filling against closed AV valves). Now suppose complete 3rd-degree AV Heart Block occurs.',
+    explorePrompt:
+      'Ask yourself what happens mechanically if the right atrium contracts independently at the EXACT moment the RV is contracting in systole!',
+    effectQuestion:
+      'In AV dissociation (complete heart block or VT), why do intermittent giant "Cannon a-waves" spike on the neck JVP?',
+    effectChoices: [
+      'The atrium intermittently contracts directly against a CLOSED Tricuspid Valve closed by simultaneous ventricular systole',
+      'Rapid ventricular passive filling empties the atrium backward through an open pulmonary valve',
+      'Loss of atrial depolarization abolishes all systolic pressures in the right atrium',
+      'Inspired air forces pulmonary veins to eject blood backward across the aorta',
+    ],
+    effectCorrectIndex: 0,
+    effectArrows: [
+      { variable: 'Right Atrial Systolic Peak (Cannon a)', expected: 'up' },
+      { variable: 'RA-to-RV Forward Emptying (on blocked beat)', expected: 'down' },
+    ],
+    effectTitle: 'Cannon a-Waves: Atrial Contraction vs. Closed AV Valve',
+    effectMechanism:
+      'When P waves dissociate from QRS complexes, the atrium occasionally fires during ventricular systole while high RV pressure slams the tricuspid valve shut — spiking blood backward up the internal jugular vein (cannon a-wave).',
+    compPrompt:
+      'Now contrast that with severe Tricuspid Regurgitation (or MR on LA trace): instead of just bulging the closed valve (normal small c-wave), the valve leaflets FAIL to coapt during systole!',
+    compQuestion:
+      'How does a leaking Tricuspid Valve reshape the systolic JVP x-descent and v-wave?',
+    compChoices: [
+      'Systolic regurgitation obliterates the normal x-descent, fusing c and v into a giant regurgitant c-v systolic wave',
+      'Severe regurgitation deepens the x-descent to negative 20 mmHg and erases the v wave',
+      'Right ventricular pressure cannot transmit into the right atrium even when the valve is wide open',
+      'Inspiration shrinks the regurgitant JVP wave completely to baseline',
+    ],
+    compCorrectIndex: 0,
+    compArrows: [
+      { variable: 'Systolic JVP / v-Wave Amplitude', expected: 'up' },
+      { variable: 'Normal Systolic x-Descent Depth', expected: 'down' },
+    ],
+    compTitle: 'Giant c-v Wave vs. Cannon a-Wave Distinction',
+    compMechanism:
+      'Normally, atrial relaxation + downward valve pull produces the x-descent between the c and v waves. In Tricuspid Regurgitation, systolic RV pressure shoots backward into the RA — erasing the x-descent into a tall fused c-v wave (especially louder on inspiration)!',
+    step1Rule:
+      'JVP map: a = atrial kick (absent in Afib; cannon a in AV dissociation); c = AV valve bulge during IVC; x = atrial relaxation; v = passive atrial filling (giant c-v in TR); y = passive ventricular emptying (rapid in constrictive pericarditis).',
   },
 ];
 
@@ -727,6 +904,7 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
   const [step4CaseId, setStep4CaseId] = useState<string>(STEP4_PV_CASES[0].id);
   const [step4Stage, setStep4Stage] = useState<PogilStage>('baseline');
   const [pvParams, setPvParams] = useState<HemodynamicParams>(() => getParamsForCondition('normal'));
+  const [capDemoMode, setCapDemoMode] = useState<'normal' | 'c_inotropy' | 'a_afterload' | 'p_preload'>('c_inotropy');
 
   // Step 5 POGIL State (7 Phases & Coronary Perfusion)
   const [step5CaseId, setStep5CaseId] = useState<string>(STEP5_CORONARY_CASES[0].id);
@@ -782,6 +960,12 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
 
   const baselineCoronaryFlow = useMemo(() => computeCoronaryFlowCurve(normalBaseline), [normalBaseline]);
   const activeCoronaryFlow = useMemo(() => computeCoronaryFlowCurve(coronarySim), [coronarySim]);
+  const capDemoSim = useMemo(() => {
+    if (capDemoMode === 'c_inotropy') return simulateCardiacCycle(getParamsForCondition('high_contractility'));
+    if (capDemoMode === 'a_afterload') return simulateCardiacCycle(getParamsForCondition('high_afterload'));
+    if (capDemoMode === 'p_preload') return simulateCardiacCycle(getParamsForCondition('high_preload'));
+    return normalBaseline;
+  }, [capDemoMode, normalBaseline]);
   const laplaceOut = useMemo(() => computeLaplaceWallStress(laplaceP, laplaceR, laplaceH), [laplaceP, laplaceR, laplaceH]);
 
   const shuffledOrientQuiz = useMemo(
@@ -854,11 +1038,17 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
           ? { ...norm, preloadFactor: 0.74 }
           : { ...norm, preloadFactor: 0.86, contractilityFactor: 1.32, hrBpm: 108 }
       );
-    } else {
+    } else if (caseId === 'starling_afterload') {
       setStarlingParams(
         stage === 'effect'
           ? { ...norm, afterloadFactor: 1.38 }
           : { ...norm, preloadFactor: 1.18, afterloadFactor: 1.35, contractilityFactor: 1.12 }
+      );
+    } else {
+      setStarlingParams(
+        stage === 'effect'
+          ? { ...norm, afterloadFactor: 0.72 }
+          : { ...norm, afterloadFactor: 0.78, contractilityFactor: 1.25, hrBpm: 105 }
       );
     }
   };
@@ -875,11 +1065,17 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
           ? { ...norm, afterloadFactor: 1.38 }
           : { ...norm, preloadFactor: 1.18, afterloadFactor: 1.36, contractilityFactor: 1.12 }
       );
-    } else {
+    } else if (caseId === 'pv_contractility_loss') {
       setPvParams(
         stage === 'effect'
           ? { ...norm, contractilityFactor: 0.65 }
           : { ...norm, preloadFactor: 1.25, contractilityFactor: 0.72, hrBpm: 94 }
+      );
+    } else {
+      setPvParams(
+        stage === 'effect'
+          ? { ...norm, preloadFactor: 1.28 }
+          : { ...norm, preloadFactor: 1.10, contractilityFactor: 0.94 }
       );
     }
   };
@@ -890,8 +1086,14 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
     const norm = getParamsForCondition('normal');
     if (stage === 'baseline') {
       setCoronaryParams(norm);
-    } else {
+    } else if (caseId === 'coronary_tachycardia') {
       setCoronaryParams({ ...norm, hrBpm: 138, preloadFactor: 0.88, contractilityFactor: 1.18 });
+    } else {
+      setCoronaryParams(
+        stage === 'effect'
+          ? { ...norm, preloadFactor: 0.85, hrBpm: 112 }
+          : { ...norm, preloadFactor: 0.92, contractilityFactor: 1.15, hrBpm: 96 }
+      );
     }
   };
 
@@ -901,8 +1103,10 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
     setStep6SandboxOpen(false);
     if (caseId === 's2_normal_then_lbbb') {
       setS2SplitId(stage === 'compensated' ? 'paradoxical' : 'normal');
-    } else {
+    } else if (caseId === 's2_asd_fixed') {
       setS2SplitId(stage === 'baseline' ? 'normal' : 'fixed');
+    } else {
+      setS2SplitId('normal');
     }
   };
 
@@ -1398,7 +1602,11 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
                   Now at: {PHASE_CATALOG[activeSample.phase].name} ({Math.round(activeSample.lvPressure)} mmHg ·{' '}
                   {Math.round(activeSample.lvVolume)} mL)
                 </strong>
-                <p>{PHASE_CATALOG[activeSample.phase].keyTakeaway}</p>
+                <p>
+                  {step4Stage === 'baseline'
+                    ? `Valves: Mitral ${activeSample.mitralOpen ? 'Open' : 'Closed'} · Aortic ${activeSample.aorticOpen ? 'Open' : 'Closed'}. Reason through Step A below to unlock loop mechanics.`
+                    : PHASE_CATALOG[activeSample.phase].keyTakeaway}
+                </p>
               </div>
             </div>
           </div>
@@ -1410,6 +1618,122 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
             onStageChange={handleStep4StageChange}
             onComplete={() => markStepDone(3)}
           />
+
+          {/* END-OF-LESSON FRAMING: THE C-A-P VISUAL MEMORY MAP */}
+          <div className="memory-hook-card" style={{ marginTop: 8 }}>
+            <div className="module-top-row">
+              <div>
+                <span className="badge badge-teal">End-of-Lesson Visual Framing · Instant PV Shift Recall</span>
+                <h3 style={{ marginTop: 6 }}>How to Remember Every Shift Instantly: C – A – P (Left · Up · Right)</h3>
+                <p className="muted-text" style={{ marginTop: 4 }}>
+                  Read the three letters <strong>C – A – P</strong> across <strong>Left → Up → Right</strong> to lock in
+                  how <strong>↑ Contractility</strong>, <strong>↑ Afterload</strong>, and <strong>↑ Preload</strong> move
+                  any Pressure-Volume loop (decreasing any one reverses that arrow).
+                </p>
+              </div>
+              <div className="pill-tabs compact">
+                <button
+                  type="button"
+                  className={`pill-tab ${capDemoMode === 'c_inotropy' ? 'active' : ''}`}
+                  onClick={() => setCapDemoMode('c_inotropy')}
+                >
+                  C · ↑ Contractility (←)
+                </button>
+                <button
+                  type="button"
+                  className={`pill-tab ${capDemoMode === 'a_afterload' ? 'active' : ''}`}
+                  onClick={() => setCapDemoMode('a_afterload')}
+                >
+                  A · ↑ Afterload (↑)
+                </button>
+                <button
+                  type="button"
+                  className={`pill-tab ${capDemoMode === 'p_preload' ? 'active' : ''}`}
+                  onClick={() => setCapDemoMode('p_preload')}
+                >
+                  P · ↑ Preload (→)
+                </button>
+                <button
+                  type="button"
+                  className={`pill-tab ${capDemoMode === 'normal' ? 'active' : ''}`}
+                  onClick={() => setCapDemoMode('normal')}
+                >
+                  Baseline
+                </button>
+              </div>
+            </div>
+
+            <div className="foundations-charts-grid" style={{ marginTop: 10 }}>
+              <div className="teaching-callout neutral" style={{ padding: 12 }}>
+                <PvLoopChart
+                  simulation={capDemoSim}
+                  normalBaseline={normalBaseline}
+                  showNormalGhost={capDemoMode !== 'normal'}
+                  showCapOverlay
+                  size={310}
+                />
+              </div>
+
+              <div className="cap-cards-grid">
+                <div
+                  className={`cap-card ${capDemoMode === 'c_inotropy' ? 'is-focused' : ''}`}
+                  onClick={() => setCapDemoMode('c_inotropy')}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') setCapDemoMode('c_inotropy');
+                  }}
+                >
+                  <span className="cap-letter-badge is-c">C</span>
+                  <div>
+                    <strong>C = ↑ Contractility → Shifts LEFT (←)</strong>
+                    <p>
+                      Letter <strong>“C”</strong> curves toward the left: steeper ESPVR pulls the left edge farther left (
+                      <strong>↓↓ESV</strong>, wider <strong>↑SV</strong>, <strong>↑EF</strong>).
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={`cap-card ${capDemoMode === 'a_afterload' ? 'is-focused' : ''}`}
+                  onClick={() => setCapDemoMode('a_afterload')}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') setCapDemoMode('a_afterload');
+                  }}
+                >
+                  <span className="cap-letter-badge is-a">A</span>
+                  <div>
+                    <strong>A = ↑ Afterload → Points UP &amp; Narrows (↑)</strong>
+                    <p>
+                      Letter <strong>“A”</strong> forms a tall narrow peak: higher systolic roof, earlier stop along ESPVR (
+                      <strong>↑LV Peak</strong>, <strong>↑ESV</strong>, narrower <strong>↓SV</strong>).
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={`cap-card ${capDemoMode === 'p_preload' ? 'is-focused' : ''}`}
+                  onClick={() => setCapDemoMode('p_preload')}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') setCapDemoMode('p_preload');
+                  }}
+                >
+                  <span className="cap-letter-badge is-p">P</span>
+                  <div>
+                    <strong>P = ↑ Preload → Bulges RIGHT (→)</strong>
+                    <p>
+                      Letter <strong>“P”</strong> bulges out to the right: extra venous stretch moves Bottom-Right EDV farther right (
+                      <strong>↑EDV</strong>, <strong>↔ESV</strong>, wider <strong>↑SV</strong>).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <div className="lesson-nav-footer">
             <button type="button" className="btn btn-outline" onClick={() => goStep(2)}>
@@ -1468,8 +1792,15 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
             <div className="side-models-col">
               <AnimatedHeartCycleModel sample={activeSample} conditionId="normal" />
               <div className="teaching-callout neutral">
-                <strong>{PHASE_CATALOG[activeSample.phase].name}</strong>
-                <p>{PHASE_CATALOG[activeSample.phase].keyTakeaway}</p>
+                <strong>
+                  {PHASE_CATALOG[activeSample.phase].name} ({Math.round(activeSample.lvPressure)} mmHg ·{' '}
+                  {Math.round(activeSample.lvVolume)} mL)
+                </strong>
+                <p>
+                  {step5Stage === 'baseline'
+                    ? `Mitral ${activeSample.mitralOpen ? 'Open' : 'Closed'} · Aortic ${activeSample.aorticOpen ? 'Open' : 'Closed'}. Inspect the baseline curves and answer Step A below to unlock the mechanism.`
+                    : PHASE_CATALOG[activeSample.phase].keyTakeaway}
+                </p>
               </div>
             </div>
           </div>
@@ -1553,11 +1884,20 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
             <div className="side-models-col">
               <AnimatedHeartCycleModel sample={activeSample} conditionId="normal" compact />
               <div className="teaching-callout">
-                <strong>Sounds &amp; JVP at this Moment</strong>
+                <strong>Sounds &amp; JVP at {PHASE_CATALOG[activeSample.phase].shortLabel}</strong>
                 <p>
-                  <strong>Heart Sounds:</strong> {PHASE_CATALOG[activeSample.phase].heartSounds}
-                  <br />
-                  <strong>JVP / LA Wave:</strong> {PHASE_CATALOG[activeSample.phase].jvpWave}
+                  {step6Stage === 'baseline' && !step6SandboxOpen ? (
+                    <>
+                      Right now LA/JVP reads <strong>{Math.round(activeSample.laPressure)} mmHg</strong> and Mitral is{' '}
+                      <strong>{activeSample.mitralOpen ? 'Open' : 'Closed'}</strong>. Reason through Step A below before unlocking wave rules!
+                    </>
+                  ) : (
+                    <>
+                      <strong>Heart Sounds:</strong> {PHASE_CATALOG[activeSample.phase].heartSounds}
+                      <br />
+                      <strong>JVP / LA Wave:</strong> {PHASE_CATALOG[activeSample.phase].jvpWave}
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -1619,7 +1959,11 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
               <div className="module-top-row">
                 <div>
                   <h4>Law of Laplace: σ = (P × r) ÷ (2 × h)</h4>
-                  <p className="muted-text">{laplaceOut.remodelingType}</p>
+                  <p className="muted-text">
+                    {step7Stage === 'baseline' && !step7SandboxOpen
+                      ? 'Baseline LV geometry — predict wall stress & structural remodeling below'
+                      : laplaceOut.remodelingType}
+                  </p>
                 </div>
                 <div className="stat-pill">
                   <span>Wall Stress σ</span>
