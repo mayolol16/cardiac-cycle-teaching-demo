@@ -37,6 +37,9 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
   // Mode 2: Step 1 Arrow Matrix state
   const [arrowIntroDone, setArrowIntroDone] = useState(false);
   const [showArrowGuide, setShowArrowGuide] = useState(false);
+  const [arrowMode, setArrowMode] = useState<'pogil' | 'blind'>('pogil');
+  const [pogilRowIdx, setPogilRowIdx] = useState(0);
+  const [pogilRowChecked, setPogilRowChecked] = useState<Record<number, boolean>>({});
   const [arrowPicks, setArrowPicks] = useState<Record<number, ArrowDir>>({});
   const [arrowChecked, setArrowChecked] = useState(false);
 
@@ -85,6 +88,8 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
     setFeedback(null);
     setArrowPicks({});
     setArrowChecked(false);
+    setPogilRowIdx(0);
+    setPogilRowChecked({});
     setCalcInput('');
     setCalcFeedback(null);
   };
@@ -112,6 +117,21 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
     const allOk = drill.arrowScenario.rows.every((r, idx) => arrowPicks[idx] === r.expected);
     setSolved((n) => n + 1);
     setStreak((s) => (allOk ? s + 1 : 0));
+  };
+
+  const handleCheckPogilRow = () => {
+    if (arrowPicks[pogilRowIdx] === undefined) return;
+    const nextChecked = { ...pogilRowChecked, [pogilRowIdx]: true };
+    setPogilRowChecked(nextChecked);
+    const totalRows = drill.arrowScenario.rows.length;
+    if (pogilRowIdx + 1 < totalRows) {
+      setPogilRowIdx(pogilRowIdx + 1);
+    } else {
+      setArrowChecked(true);
+      const allOk = drill.arrowScenario.rows.every((r, idx) => arrowPicks[idx] === r.expected);
+      setSolved((n) => n + 1);
+      setStreak((s) => (allOk ? s + 1 : 0));
+    }
   };
 
   const handleCheckCalc = (e: React.FormEvent) => {
@@ -367,7 +387,34 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
       {drillMode === 'arrows' && arrowIntroDone && (
         <section className="card">
           <div className="module-top-row" style={{ marginBottom: 10 }}>
-            <span className="badge badge-red">NBME Step 1 Arrow Challenge · Active Vignette</span>
+            <div className="pill-tabs compact">
+              <button
+                type="button"
+                className={`pill-tab ${arrowMode === 'pogil' ? 'active' : ''}`}
+                onClick={() => {
+                  setArrowMode('pogil');
+                  setArrowPicks({});
+                  setArrowChecked(false);
+                  setPogilRowIdx(0);
+                  setPogilRowChecked({});
+                }}
+              >
+                POGIL Step-by-Step Cascade
+              </button>
+              <button
+                type="button"
+                className={`pill-tab ${arrowMode === 'blind' ? 'active' : ''}`}
+                onClick={() => {
+                  setArrowMode('blind');
+                  setArrowPicks({});
+                  setArrowChecked(false);
+                  setPogilRowIdx(0);
+                  setPogilRowChecked({});
+                }}
+              >
+                Blind Exam Mode
+              </button>
+            </div>
             <button
               type="button"
               className="btn btn-sm btn-outline"
@@ -392,17 +439,26 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
             <p>{drill.arrowScenario.vignette}</p>
           </div>
 
-          <h4 style={{ marginTop: 12 }}>{drill.arrowScenario.prompt}</h4>
+          <h4 style={{ marginTop: 12 }}>
+            {arrowMode === 'pogil'
+              ? `${drill.arrowScenario.prompt} (Link ${Math.min(pogilRowIdx + 1, drill.arrowScenario.rows.length)} of ${drill.arrowScenario.rows.length})`
+              : drill.arrowScenario.prompt}
+          </h4>
           <div className="arrow-matrix-list">
             {drill.arrowScenario.rows.map((row, idx) => {
+              if (arrowMode === 'pogil' && idx > pogilRowIdx && !arrowChecked) return null;
               const picked = arrowPicks[idx];
-              const isRight = arrowChecked && picked === row.expected;
-              const isWrong = arrowChecked && picked !== row.expected;
+              const isRowGraded = arrowMode === 'blind' ? arrowChecked : Boolean(pogilRowChecked[idx]) || arrowChecked;
+              const isRight = isRowGraded && picked === row.expected;
+              const isWrong = isRowGraded && picked !== row.expected;
               return (
                 <div key={row.variable} className={`arrow-matrix-row ${isRight ? 'is-correct' : ''} ${isWrong ? 'is-wrong' : ''}`}>
                   <div className="arrow-var-name">
-                    <strong>{row.variable}</strong>
-                    {arrowChecked && (
+                    <strong>
+                      {arrowMode === 'pogil' ? `Link ${idx + 1}: ` : ''}
+                      {row.variable}
+                    </strong>
+                    {isRowGraded && (
                       <span className="q-badge">
                         {isRight ? '✓' : `✗ Expected: ${row.expected === 'up' ? '↑ Increase' : row.expected === 'down' ? '↓ Decrease' : '↔ Unchanged'}`}
                       </span>
@@ -419,8 +475,8 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
                       <button
                         key={dir}
                         type="button"
-                        disabled={arrowChecked}
-                        className={`choice-btn ${picked === dir ? 'selected' : ''} ${arrowChecked && row.expected === dir ? 'is-true-dx' : ''}`}
+                        disabled={isRowGraded}
+                        className={`choice-btn ${picked === dir ? 'selected' : ''} ${isRowGraded && row.expected === dir ? 'is-true-dx' : ''}`}
                         onClick={() => setArrowPicks((p) => ({ ...p, [idx]: dir }))}
                       >
                         {label}
@@ -433,7 +489,24 @@ export const HemodynamicsDrillModule: React.FC<HemodynamicsDrillModuleProps> = (
           </div>
 
           <div className="drill-action-bar">
-            {!arrowChecked ? (
+            {arrowMode === 'pogil' ? (
+              !arrowChecked ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg"
+                  disabled={arrowPicks[pogilRowIdx] === undefined}
+                  onClick={handleCheckPogilRow}
+                >
+                  {pogilRowIdx + 1 < drill.arrowScenario.rows.length
+                    ? `Check Link ${pogilRowIdx + 1} & Reveal Next →`
+                    : `Check Final Link ${pogilRowIdx + 1} & Complete Cascade`}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-primary btn-lg" onClick={nextDrill}>
+                  Next Step 1 Arrow Vignette →
+                </button>
+              )
+            ) : !arrowChecked ? (
               <button type="button" className="btn btn-primary btn-lg" disabled={!canSubmitArrows} onClick={handleCheckArrows}>
                 Check Step 1 Arrows
               </button>

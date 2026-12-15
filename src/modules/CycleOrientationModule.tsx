@@ -91,6 +91,15 @@ const STEP1_ANATOMY_CASES: PogilCaseConfig[] = [
     clinicalStem:
       'Trace the circuit above from RV (Stop 4) through Lungs (Stop 6) and LV (Stop 10) into the Aorta (Stop 12). Both the RV and LV pump the exact same ~5 L/min every beat!',
     explorePrompt: 'Compare the Pulmonary (~25/10 mmHg) vs. Systemic (~120/80 mmHg) pressures shown on the diagram.',
+    exploreQuestion: 'Using the Blood Drop diagram above (Stops 4–6 vs Stops 10–12), which quantitative contrast jumps off the diagram?',
+    exploreChoices: [
+      'LV generates ~120/8 mmHg through a ~12 mm wall while RV generates ~25/4 mmHg through a ~4 mm wall',
+      'RV generates higher systolic pressure (~120 mmHg) than LV (~25 mmHg)',
+      'Blood leaves the lungs Deoxygenated and turns Oxygenated inside the Right Atrium',
+      'Right Atrium has a thicker muscular wall than the Left Ventricle',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Correct: Blood gains O₂ at Stop 6 (Lungs) and enters a Left Ventricle whose wall (~12 mm) and systolic pressure (~120 mmHg) dwarf the Right Ventricle (~4 mm, ~25 mmHg).',
     effectQuestion: 'If both ventricles pump the exact same 5 L/min Cardiac Output, why does the Left Ventricle have a muscle wall ~3× thicker than the Right Ventricle?',
     effectChoices: [
       'The systemic body circuit has ~5–6× higher vascular resistance than the lungs, so generating ~120 mmHg requires much higher muscle force (Laplace σ = Pr/2h)',
@@ -177,6 +186,15 @@ const STEP2_AP_CASES: PogilCaseConfig[] = [
     clinicalStem:
       'Inspect the Baseline Resting Ventricular AP (blue), Mechanical CICR Tension (amber), and SA Node Pacemaker AP (teal). Suppose IV Verapamil (a non-dihydropyridine L-type Ca²⁺ channel blocker) is infused.',
     explorePrompt: 'Compare which ionic current drives Phase 0 in ventricular myocytes (I_Na) vs. SA/AV nodal cells (I_CaL).',
+    exploreQuestion: 'Inspecting both resting Action Potential graphs above, how does the pacemaker SA Node differ from the Ventricular Myocyte?',
+    exploreChoices: [
+      'SA Node lacks a flat resting Phase 4 (spontaneous I_f drift up to −40 mV threshold) and uses slow L-type Ca²⁺ for Phase 0',
+      'SA Node starts at −90 mV and fires via fast voltage-gated Na⁺ channels',
+      'Ventricular myocyte Phase 2 contraction tension begins BEFORE Phase 0 depolarization starts',
+      'Ventricular ERP lasts only 20 ms, allowing sustained tetany',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Exactly: SA nodal cells have unstable Phase 4 I_f drift + L-type Ca²⁺ Phase 0, whereas Ventricular myocytes rely on fast I_Na Phase 0 and Phase 2 Ca²⁺ plateau (long ERP prevents tetany).',
     effectQuestion: 'What is the direct PRIMARY electrophysiological and mechanical effect of blocking cardiac L-type Ca²⁺ channels?',
     effectChoices: [
       'Flattens Phase 0 of SA/AV nodes (↓HR, ↑PR) and lowers Ventricular Phase 2 Ca²⁺ plateau (negative inotropy)',
@@ -293,6 +311,16 @@ const STEP3_FLOW_CASES: PogilCaseConfig[] = [
       'Test the Radius slider above from 1.0× toward 2.0× (or click ½ Radius → 16× R). Suppose systemic arterioles dilate so average luminal radius doubles (2r) while viscosity and length stay constant.',
     explorePrompt:
       'Look at Resistance R and Flow Q in the live Poiseuille cards above before answering.',
+    exploreQuestion:
+      'Try setting Radius r = 0.5× (keep ΔP = 90 and Viscosity = 1.0×). What does the live Resistance readout show?',
+    exploreChoices: [
+      'Resistance R jumps 16-fold (16.0×) and Flow Q plunges to 0.0625× — and Capillaries show the slowest velocity (0.05 cm/s) on the Vascular Tree',
+      'Resistance R only doubles (2.0×) and Flow Q drops linearly to 0.50×',
+      'Resistance drops to 0.06× while Capillaries have the fastest velocity in the body',
+      'Veins hold less than 5% of total circulating blood volume',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Nice observation: Halving radius multiplies Resistance by 16× (1/0.5⁴) and cuts flow 16-fold! Meanwhile Capillaries spread blood across 4,500 cm², slowing velocity for gas exchange.',
     effectQuestion:
       'Why does Poiseuille’s 4th-power radius law make arteriolar smooth muscle the master control valve of blood pressure and organ flow?',
     effectChoices: [
@@ -380,6 +408,15 @@ const STEP4_REGULATION_CASES: PogilCaseConfig[] = [
     clinicalStem:
       'Inspect Tab 2 (Baroreceptor Reflex Arc) starting at Basal Rest (MAP ~93 mmHg). A patient stands up rapidly, pooling ~500 mL in leg veins and dropping MAP to 65 mmHg.',
     explorePrompt: 'Check which cranial nerve (CN IX Carotid Sinus) tracks low BP most sensitively before predicting reflex outputs.',
+    exploreQuestion: 'Explore Tab 1 (6 Organs) above: which vascular bed does the EXACT OPPOSITE of Heart, Brain, and Muscle during hypoxia?',
+    exploreChoices: [
+      'Lungs (Pulmonary circulation) — hypoxic alveoli trigger VASOCONSTRICTION instead of vasodilation',
+      'Kidneys — hypoxia triggers sudden arteriolar dilation to double urine flow',
+      'Brain — hypoxia triggers intense vasoconstriction via CO₂ retention',
+      'Coronaries — hypoxia clamps LAD arteries completely shut',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Model discovery confirmed: Every systemic organ tested vasodilates in hypoxia, whereas Lungs vasoconstrict locally (and test Tab 2 Baroreceptor Predictions too!).',
     effectQuestion: 'What is the immediate uncompensated mechanical effect of pooling blood in the lower extremity veins upon standing?',
     effectChoices: [
       'Decreased venous return lowers EDV → ↓Stroke Volume → ↓Cardiac Output → abrupt ↓MAP',
@@ -506,6 +543,15 @@ const STEP5_PV_CASES: PogilCaseConfig[] = [
     clinicalStem:
       'Inspect the Baseline Counter-Clockwise PV Loop bounded by ESPVR (contractility slope) and EDPVR (diastolic compliance). Now clamp/constrict systemic arterioles (1.38× afterload).',
     explorePrompt: 'Click the 4 loop legs above or Play Loop first to anchor Bottom-Right (EDV/MVC) and Top-Left (ESV/AVC).',
+    exploreQuestion: 'Read the raw Baseline PV Loop corners above: what is the Left Ventricle’s Stroke Volume (loop width = EDV − ESV) and Ejection Fraction?',
+    exploreChoices: [
+      'EDV ~123 mL − ESV ~52 mL = Stroke Volume ~71 mL (~58% Ejection Fraction)',
+      'EDV ~52 mL − ESV ~123 mL = Stroke Volume 175 mL (~90% Ejection Fraction)',
+      'Loop travels clockwise so ESV exceeds EDV during ventricular filling',
+      'Both vertical walls represent open mitral and aortic valves',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Clean reading: The counter-clockwise loop fills rightward to EDV (~123 mL at MVC), squeezes up, ejects leftward to ESV (~52 mL at AVC), yielding ~71 mL SV.',
     effectQuestion: 'Which immediate geometry change defines pure ↑ Afterload on the PV Loop (before beat-to-beat Starling compensation)?',
     effectChoices: [
       'Loop grows TALLER (higher peak LV pressure) and NARROWER (AVC hits fixed ESPVR further right → ↑ESV, ↓SV)',
@@ -639,6 +685,16 @@ const STEP6_WIGGERS_CASES: PogilCaseConfig[] = [
       'Locate Phase 1 (Atrial Systole) right after the green P wave on the 4-track Wiggers Diagram above. Suppose a patient abruptly develops Atrial Fibrillation, eliminating coordinated atrial kick.',
     explorePrompt:
       'Look at the LV Volume trace during Passive Filling (Phases 6–7) BEFORE Phase 1 starts: ~80% of filling is already done!',
+    exploreQuestion:
+      'Play or click Phases 1 → 2 → 3 on the Baseline Wiggers diagram: when does LV Volume actually begin dropping?',
+    exploreChoices: [
+      'Only AFTER LV Pressure exceeds Aortic DBP (~80 mmHg) to open the Aortic Valve (Phase 3 Rapid Ejection) — volume stays flat during Phase 2 IVC!',
+      'Immediately during QRS inside Phase 2 Isovolumetric Contraction',
+      'During Phase 1 Atrial Systole right after the P wave',
+      'During Phase 5 Isovolumetric Relaxation right after S2',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Model check verified: LV Volume stays flat during both Isovolumetric Contraction and Relaxation (sealed valves!) and drops only after LV Pressure crosses Aortic DBP at AVO.',
     effectQuestion:
       'Immediately upon losing organized Atrial Systole, which electrical, LA pressure, and LV volume track changes appear on Wiggers?',
     effectChoices: [
@@ -727,6 +783,16 @@ const STEP7_JVP_S2_CASES: PogilCaseConfig[] = [
       'Inspect the Baseline Normal JVP Tracing (a, c, x, v, y) synced above the ECG. Suppose a patient develops Complete 3rd-Degree AV Heart Block (atria and ventricles beat independently).',
     explorePrompt:
       'Trace what happens if the Right Atrium fires at the exact moment Right Ventricular systole has slammed the Tricuspid valve shut!',
+    exploreQuestion:
+      'Click the a, c, x, v, y buttons above on Baseline Normal JVP: which two landmarks happen while the Tricuspid Valve is CLOSED during systole?',
+    exploreChoices: [
+      'The c wave (valve bulge) → x descent (atrial relaxation) → rising v wave (passive venous fill)',
+      'The y descent and a wave occur while aortic valve stays open',
+      'Only the a wave happens during systole after S2',
+      'None — the Tricuspid valve stays wide open throughout ventricular ejection',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Observed cleanly: During systole (QRS through T), Tricuspid stays closed so RA pressure shows c (bulge), x (relaxation drop), and rising v (venous inflow waiting to open!).',
     effectQuestion:
       'In AV dissociation (Complete Heart Block or VT), why do intermittent giant "Cannon a-waves" spike on the neck JVP?',
     effectChoices: [
@@ -839,6 +905,15 @@ const STEP8_STARLING_CASES: PogilCaseConfig[] = [
     clinicalStem:
       'Inspect the Baseline Frank-Starling Curve and PV Loop (EDV ~120 mL → ESV ~50 mL → SV ~70 mL, CO ~5.25 L/min). A patient acutely loses venous return (0.74× preload).',
     explorePrompt: 'Notice whether losing preload changes the curve itself or moves along the same baseline curve first.',
+    exploreQuestion: 'Read the 4 Baseline telemetry cards and Frank-Starling curve above: at Rest (EDV ~123 mL), what happens if preload increases from 100 mL to 140 mL along the blue curve?',
+    exploreChoices: [
+      'Stroke Volume rises smoothly along the SAME blue Starling curve (stretch → stronger squeeze) without shifting onto a new curve',
+      'Stroke Volume drops toward 20 mL as sarcomeres tear apart immediately',
+      'The blue curve automatically jumps upward onto the dashed teal hyperdynamic curve',
+      'Ejection Fraction drops to 10% while Heart Rate doubles reflexively',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Exact curve reading: Preload changes slide ALONG a single Frank-Starling curve; positive inotropes/sympathetic drive are required to jump UP onto the dashed teal curve!',
     effectQuestion: 'Before sympathetic nerves fire, what is the immediate PRIMARY shift along the Frank-Starling diagram?',
     effectChoices: [
       'Slides downward and left ALONG the same normal Frank-Starling curve (↓EDV → ↓sarcomere stretch → ↓SV & ↓CO)',
@@ -926,6 +1001,15 @@ const STEP8_LAPLACE_MANEUVER_CASES: PogilCaseConfig[] = [
     clinicalStem:
       'Baseline Normal LV Geometry: P = 120 mmHg, chamber radius r = 2.5 cm, wall thickness h = 1.0 cm → Wall Stress σ = (P·r)/(2h) = 150. Now suppose chronic untreated hypertension spikes LV systolic pressure to P = 180 mmHg.',
     explorePrompt: 'First calculate the acute spike in myocardial wall stress σ BEFORE structural remodeling occurs.',
+    exploreQuestion: 'At the Baseline Laplace values above (P = 120 mmHg, r = 2.5 cm, h = 1.0 cm), verify σ = (P × r) ÷ (2 × h):',
+    exploreChoices: [
+      'σ = (120 × 2.5) ÷ (2 × 1.0) = 150 — increasing Pressure P or Radius r raises stress, while thickening Wall h lowers stress!',
+      'σ = 600 — thickening wall h makes myocardial wall stress go UP',
+      'σ = 24 — radius r sits in the denominator and reduces stress',
+      'Wall stress depends solely on heart rate and aortic valve area',
+    ],
+    exploreCorrectIndex: 0,
+    exploreTakeaway: 'Verified: Because h sits in the denominator of σ = (P·r)/(2h), thickening the wall h is the heart’s main tool to shield individual sarcomeres from high systolic pressure P!',
     effectQuestion: 'Immediately when LV systolic pressure rises from 120 → 180 mmHg (with radius and thickness still unchanged), what happens to Wall Stress σ and myocardial O₂ demand?',
     effectChoices: [
       'Wall stress σ surges 50% (150 → 225), acutely stressing sarcomeres and raising myocardial O₂ consumption',
@@ -1211,6 +1295,7 @@ const ORIENT_QUIZ: Array<{
 export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ theme, onGoToDrill }) => {
   const [step, setStep] = useState(0);
   const [completed, setCompleted] = useState<number[]>([]);
+  const [pogilDiscoveryMode, setPogilDiscoveryMode] = useState(true);
 
   const markStepDone = (idx: number) => {
     setCompleted((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
@@ -1594,6 +1679,22 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
             </h2>
           </div>
           <div className="lesson-progress-meta">
+            <div className="pill-tabs compact" style={{ marginBottom: 4 }}>
+              <button
+                type="button"
+                className={`pill-tab ${pogilDiscoveryMode ? 'active' : ''}`}
+                onClick={() => setPogilDiscoveryMode(true)}
+              >
+                POGIL Discovery Mode
+              </button>
+              <button
+                type="button"
+                className={`pill-tab ${!pogilDiscoveryMode ? 'active' : ''}`}
+                onClick={() => setPogilDiscoveryMode(false)}
+              >
+                Reference / Review Mode
+              </button>
+            </div>
             <span>
               {completed.length}/{STEPS.length} inquiry steps completed
             </span>
@@ -1642,7 +1743,7 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
             </p>
           </div>
 
-          <CardiacAnatomyExplorer />
+          <CardiacAnatomyExplorer pogilDiscovery={pogilDiscoveryMode && !completed.includes(0)} />
 
           <PogilLessonFlow
             cases={STEP1_ANATOMY_CASES}
@@ -1674,28 +1775,30 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
             </p>
           </div>
 
-          <div className="zero-primer-grid">
-            {HEARTBEAT_ZERO_PRIMER.map((item, idx) => (
-              <button
-                key={item.step}
-                type="button"
-                className={`dir-rule-card primer-btn ${primerStep === idx ? 'is-focused' : ''}`}
-                onClick={() => setPrimerStep(idx)}
-              >
-                <span className="badge badge-blue" style={{ alignSelf: 'flex-start' }}>
-                  {item.step}
-                </span>
-                <strong style={{ marginTop: 4 }}>{item.title}</strong>
-                <span>{item.detail}</span>
-              </button>
-            ))}
-          </div>
+          {(!pogilDiscoveryMode || completed.includes(1)) && (
+            <div className="zero-primer-grid">
+              {HEARTBEAT_ZERO_PRIMER.map((item, idx) => (
+                <button
+                  key={item.step}
+                  type="button"
+                  className={`dir-rule-card primer-btn ${primerStep === idx ? 'is-focused' : ''}`}
+                  onClick={() => setPrimerStep(idx)}
+                >
+                  <span className="badge badge-blue" style={{ alignSelf: 'flex-start' }}>
+                    {item.step}
+                  </span>
+                  <strong style={{ marginTop: 4 }}>{item.title}</strong>
+                  <span>{item.detail}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           <CardiacActionPotentialLab
             perturbation={apPerturbation}
             onSelectPerturbation={setApPerturbation}
-            readOnly={!step2SandboxOpen}
-            hideAnnotations={step2Stage === 'baseline' && !step2SandboxOpen}
+            readOnly={pogilDiscoveryMode ? !step2SandboxOpen : false}
+            hideAnnotations={pogilDiscoveryMode && step2Stage === 'baseline' && !step2SandboxOpen}
           />
 
           <PogilLessonFlow
@@ -1762,7 +1865,7 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
             </p>
           </div>
 
-          <BloodFlowMechanismsLab />
+          <BloodFlowMechanismsLab pogilDiscovery={pogilDiscoveryMode && !completed.includes(2)} />
 
           <PogilLessonFlow
             cases={STEP3_FLOW_CASES}
@@ -1797,7 +1900,7 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
             </p>
           </div>
 
-          <BloodFlowRegulationLab />
+          <BloodFlowRegulationLab pogilDiscovery={pogilDiscoveryMode && !completed.includes(3)} />
 
           <div className="teaching-callout neutral" style={{ padding: 12 }}>
             {renderCoronaryChart(step4Stage !== 'baseline')}
@@ -1938,6 +2041,7 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
           />
 
           {/* END-OF-LESSON FRAMING: THE C-A-P VISUAL MEMORY MAP */}
+          {(!pogilDiscoveryMode || completed.includes(4)) ? (
           <div className="memory-hook-card" style={{ marginTop: 8 }}>
             <div className="module-top-row">
               <div>
@@ -2052,6 +2156,15 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
               </div>
             </div>
           </div>
+          ) : (
+            <div className="teaching-callout neutral" style={{ marginTop: 8 }}>
+              <strong>End-of-Lesson C – A – P Visual Summary (Locked Until Derived):</strong>
+              <p>
+                Complete at least one Step 5 PV Loop POGIL inquiry above to unlock the interactive <strong>C – A – P</strong>{' '}
+                memory map (or toggle <em>Reference / Review Mode</em> at top).
+              </p>
+            </div>
+          )}
 
           <div className="lesson-nav-footer">
             <button type="button" className="btn btn-outline" onClick={() => goStep(3)}>

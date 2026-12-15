@@ -8,6 +8,11 @@ import {
 import { ArrowDir } from '../cycle/step1Physiology';
 
 type RegTab = 'local' | 'baroreceptor' | 'hormonal';
+type PredictKey = 'carotid' | 'sympathetic' | 'vagus' | 'hr' | 'tpr';
+
+interface BloodFlowRegulationLabProps {
+  pogilDiscovery?: boolean;
+}
 
 function arrowPill(dir: ArrowDir, label: string) {
   if (dir === 'up') return { text: `↑ ${label}`, cls: 'is-louder' };
@@ -15,25 +20,57 @@ function arrowPill(dir: ArrowDir, label: string) {
   return { text: `↔ ${label}`, cls: 'is-same' };
 }
 
-export const BloodFlowRegulationLab: React.FC = () => {
+const BARO_PREDICT_ROWS: Array<{ key: PredictKey; label: string }> = [
+  { key: 'carotid', label: 'Carotid Sinus (CN IX) Firing' },
+  { key: 'sympathetic', label: 'Sympathetic Outflow' },
+  { key: 'vagus', label: 'Vagal (CN X) Outflow' },
+  { key: 'hr', label: 'Heart Rate (SA Node)' },
+  { key: 'tpr', label: 'Arteriolar TPR' },
+];
+
+export const BloodFlowRegulationLab: React.FC<BloodFlowRegulationLabProps> = ({
+  pogilDiscovery = false,
+}) => {
   const [tab, setTab] = useState<RegTab>('local');
   const [organId, setOrganId] = useState<OrganAutoregulationMeta['id']>('heart');
   const [baroId, setBaroId] = useState<BaroStateId>('normal');
   const [hormoneMode, setHormoneMode] = useState<'raas' | 'anp'>('raas');
+  const [baroPicks, setBaroPicks] = useState<Partial<Record<BaroStateId, Partial<Record<PredictKey, ArrowDir>>>>>({});
+  const [baroSubmitted, setBaroSubmitted] = useState<Partial<Record<BaroStateId, boolean>>>({});
 
   const organ = ORGAN_AUTOREGULATION_LIST.find((o) => o.id === organId) ?? ORGAN_AUTOREGULATION_LIST[0];
   const baro = BARORECEPTOR_STATES[baroId];
 
+  const isBaroMasked = pogilDiscovery && baroId !== 'normal' && !baroSubmitted[baroId];
+  const currentBaroPick = baroPicks[baroId] ?? {};
+  const readyBaroPredict = BARO_PREDICT_ROWS.every((r) => currentBaroPick[r.key] !== undefined);
+
+  const expectedBaroArrows: Record<PredictKey, ArrowDir> = {
+    carotid: baro.carotidCnIx,
+    sympathetic: baro.sympatheticOut,
+    vagus: baro.vagusOut,
+    hr: baro.hrDir,
+    tpr: baro.tprDir,
+  };
+
   const renderBaroArcSvg = () => {
     const toneColor =
-      baroId === 'hypotension' ? '#DC2626' : baroId === 'hypertension' ? '#2563EB' : '#0D9488';
+      isBaroMasked
+        ? '#64748B'
+        : baroId === 'hypotension'
+          ? '#DC2626'
+          : baroId === 'hypertension'
+            ? '#2563EB'
+            : '#0D9488';
+
+    const dirChar = (d: ArrowDir) => (isBaroMasked ? '?' : d === 'up' ? '↑' : d === 'down' ? '↓' : '↔');
 
     const nodes = [
       { label: `MAP ${baro.mapMmHg} mmHg`, x: 56, y: 42 },
-      { label: `Carotid (CN IX) ${baro.carotidCnIx === 'up' ? '↑' : baro.carotidCnIx === 'down' ? '↓' : '↔'}`, x: 185, y: 42 },
+      { label: `Carotid (CN IX) ${dirChar(baro.carotidCnIx)}`, x: 185, y: 42 },
       { label: `Brainstem NTS`, x: 312, y: 42 },
-      { label: `Sympathetic ${baro.sympatheticOut === 'up' ? '↑' : baro.sympatheticOut === 'down' ? '↓' : '↔'}`, x: 248, y: 112 },
-      { label: `Vagus CN X ${baro.vagusOut === 'up' ? '↑' : baro.vagusOut === 'down' ? '↓' : '↔'}`, x: 118, y: 112 },
+      { label: `Sympathetic ${dirChar(baro.sympatheticOut)}`, x: 248, y: 112 },
+      { label: `Vagus CN X ${dirChar(baro.vagusOut)}`, x: 118, y: 112 },
     ];
 
     return (
@@ -45,7 +82,6 @@ export const BloodFlowRegulationLab: React.FC = () => {
         role="img"
         aria-label={`Baroreceptor reflex arc showing ${baro.label}`}
       >
-        {/* Loop arrows */}
         <path
           d="M 102 42 L 132 42 M 238 42 L 266 42 M 312 60 Q 312 112 296 112 M 200 112 L 166 112 M 74 112 Q 56 112 56 60"
           fill="none"
@@ -73,7 +109,9 @@ export const BloodFlowRegulationLab: React.FC = () => {
         ))}
 
         <text x="190" y="144" fontSize="8" fontWeight="700" fill={toneColor} textAnchor="middle">
-          Fast Negative Feedback Loop (Acts Within Seconds to Stabilize MAP = CO × TPR)
+          {isBaroMasked
+            ? 'Predict the 5 reflex outputs on the right before firing the arc!'
+            : 'Fast Negative Feedback Loop (Acts Within Seconds to Stabilize MAP = CO × TPR)'}
         </text>
       </svg>
     );
@@ -106,7 +144,7 @@ export const BloodFlowRegulationLab: React.FC = () => {
                   className={`pill-tab ${organId === o.id ? 'active' : ''}`}
                   onClick={() => setOrganId(o.id)}
                 >
-                  {o.name.split(' ')[0]} {isException ? '★' : ''}
+                  {o.name.split(' ')[0]} {!pogilDiscovery && isException ? '★' : ''}
                 </button>
               );
             })}
@@ -115,7 +153,7 @@ export const BloodFlowRegulationLab: React.FC = () => {
           <div className="atlas-columns">
             <div className="pogil-card">
               <div className="qc-header">
-                <strong>{organ.name}</strong>
+                <strong>{pogilDiscovery && organ.id === 'lungs' ? 'Lungs (Pulmonary Circulation)' : organ.name}</strong>
                 <span
                   className={`organ-status-badge ${
                     organ.hypoxiaResponse === 'vasoconstriction' ? 'is-constrict' : 'is-dilate'
@@ -135,14 +173,25 @@ export const BloodFlowRegulationLab: React.FC = () => {
               <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>{organ.mechanism}</p>
             </div>
 
-            <div className="teaching-callout">
-              <strong>Why Parallel Organ Tuning Works &amp; Step 1 Pearl</strong>
-              <p>{organ.step1Pearl}</p>
-              <p style={{ marginTop: 6 }} className="muted-text">
-                <strong>Notice the Contrast:</strong> Systemic tissues vasodilate in hypoxia to grab more O₂; the{' '}
-                <strong>Lungs</strong> vasoconstrict in hypoxia to redirect blood away from broken alveoli toward healthy O₂!
-              </p>
-            </div>
+            {!pogilDiscovery ? (
+              <div className="teaching-callout">
+                <strong>Why Parallel Organ Tuning Works &amp; Step 1 Pearl</strong>
+                <p>{organ.step1Pearl}</p>
+                <p style={{ marginTop: 6 }} className="muted-text">
+                  <strong>Notice the Contrast:</strong> Systemic tissues vasodilate in hypoxia to grab more O₂; the{' '}
+                  <strong>Lungs</strong> vasoconstrict in hypoxia to redirect blood away from broken alveoli toward healthy O₂!
+                </p>
+              </div>
+            ) : (
+              <div className="teaching-callout neutral">
+                <strong>Compare All 6 Vascular Beds</strong>
+                <p>
+                  Click through <strong>Heart, Brain, Muscle, Kidneys, Skin</strong> vs. <strong>Lungs</strong> on the left
+                  and spot which organ flips direction when alveolar O₂ falls — then test your explanation in the POGIL
+                  inquiry below to unlock the Step 1 clinical pearls.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -164,22 +213,79 @@ export const BloodFlowRegulationLab: React.FC = () => {
             </div>
 
             <div className="module-stack">
-              <div className="teaching-callout neutral">
-                <strong>{baro.triggerExample}</strong>
-                <p>{baro.summary}</p>
-              </div>
-              <div className="baro-relay-grid">
-                {[
-                  arrowPill(baro.hrDir, 'Heart Rate'),
-                  arrowPill(baro.contractilityDir, 'Contractility'),
-                  arrowPill(baro.tprDir, 'Arteriolar TPR'),
-                  arrowPill(baro.venousToneDir, 'Venous Tone (P_msf)'),
-                ].map((pill) => (
-                  <span key={pill.text} className={`maneuver-badge ${pill.cls}`} style={{ justifyContent: 'center', padding: '7px 10px' }}>
-                    {pill.text}
-                  </span>
-                ))}
-              </div>
+              {isBaroMasked ? (
+                <div className="pogil-card">
+                  <div className="qc-header">
+                    <span className="badge badge-red">POGIL Reflex Prediction</span>
+                    <strong>{baro.triggerExample}</strong>
+                  </div>
+                  <div className="pogil-arrow-grid">
+                    {BARO_PREDICT_ROWS.map((r) => {
+                      const picked = currentBaroPick[r.key];
+                      return (
+                        <div key={r.key} className="pogil-arrow-row">
+                          <span>{r.label}</span>
+                          <div className="pogil-arrow-btns">
+                            {(['up', 'same', 'down'] as ArrowDir[]).map((d) => (
+                              <button
+                                key={d}
+                                type="button"
+                                className={`pogil-arrow-btn ${picked === d ? 'is-selected' : ''}`}
+                                onClick={() =>
+                                  setBaroPicks((prev) => ({
+                                    ...prev,
+                                    [baroId]: { ...(prev[baroId] ?? {}), [r.key]: d },
+                                  }))
+                                }
+                              >
+                                {d === 'up' ? '↑ Up' : d === 'down' ? '↓ Down' : '↔ Same'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!readyBaroPredict}
+                    onClick={() => setBaroSubmitted((prev) => ({ ...prev, [baroId]: true }))}
+                  >
+                    Check Reflex Prediction &amp; Fire Arc →
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="teaching-callout neutral">
+                    <strong>{baro.triggerExample}</strong>
+                    <p>{baro.summary}</p>
+                    {pogilDiscovery && baroSubmitted[baroId] && (
+                      <p style={{ marginTop: 6 }} className="muted-text">
+                        <strong>Your Prediction Score:</strong>{' '}
+                        {BARO_PREDICT_ROWS.filter((r) => currentBaroPick[r.key] === expectedBaroArrows[r.key]).length}/
+                        {BARO_PREDICT_ROWS.length} reflex arrows matched!
+                      </p>
+                    )}
+                  </div>
+                  <div className="baro-relay-grid">
+                    {[
+                      arrowPill(baro.hrDir, 'Heart Rate'),
+                      arrowPill(baro.contractilityDir, 'Contractility'),
+                      arrowPill(baro.tprDir, 'Arteriolar TPR'),
+                      arrowPill(baro.venousToneDir, 'Venous Tone (P_msf)'),
+                    ].map((pill) => (
+                      <span
+                        key={pill.text}
+                        className={`maneuver-badge ${pill.cls}`}
+                        style={{ justifyContent: 'center', padding: '7px 10px' }}
+                      >
+                        {pill.text}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

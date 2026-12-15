@@ -19,6 +19,22 @@ export type MurmurManeuverId =
 
 export type ManeuverEffect = 'louder' | 'softer' | 'same' | 'earlier_louder' | 'later_softer';
 
+export type ManeuverBucket = 'louder' | 'same' | 'softer';
+
+export const PREDICTED_MANEUVER_IDS: MurmurManeuverId[] = [
+  'squatting',
+  'valsalva',
+  'handgrip',
+  'inspiration',
+];
+
+/** Maps fine-grained maneuver effects (including MVP click timing shifts) into 3 POGIL prediction buckets. */
+export function bucketManeuverEffect(effect: ManeuverEffect): ManeuverBucket {
+  if (effect === 'louder' || effect === 'earlier_louder') return 'louder';
+  if (effect === 'softer' || effect === 'later_softer') return 'softer';
+  return 'same';
+}
+
 export type AuscultationSiteId = 'aortic' | 'pulmonic' | 'erbs' | 'tricuspid' | 'mitral';
 
 export type MurmurShape =

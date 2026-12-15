@@ -5,6 +5,7 @@ import { WiggersDiagramCanvas } from '../components/WiggersDiagramCanvas';
 import { CYCLE_CONDITION_CATALOG, DefinedChangeItem } from '../cycle/catalog';
 import { getParamsForCondition, simulateCardiacCycle } from '../cycle/physiology';
 import { createPrng } from '../cycle/prng';
+import { ArrowDir, classifyGuytonArrow } from '../cycle/step1Physiology';
 import { CycleConditionId } from '../cycle/types';
 
 interface PathologyAtlasModuleProps {
@@ -12,7 +13,16 @@ interface PathologyAtlasModuleProps {
   onGoToMurmurs: () => void;
 }
 
+type PathologyPogilStage = 'observe' | 'deduce' | 'complete';
+type CurveMetricKey = 'edv' | 'esv' | 'lvPeak';
+
 const ALL_CONDITIONS = Object.keys(CYCLE_CONDITION_CATALOG) as CycleConditionId[];
+
+const CURVE_ARROW_LABELS: Array<{ key: CurveMetricKey; label: string }> = [
+  { key: 'edv', label: 'End-Diastolic Volume (EDV vs Normal Ghost)' },
+  { key: 'esv', label: 'End-Systolic Volume (ESV vs Normal Ghost)' },
+  { key: 'lvPeak', label: 'Peak LV Systolic Pressure (vs Normal Ghost)' },
+];
 
 function shuffleChoices(choices: string[], correctIndex: number, seed: number) {
   const rng = createPrng(seed);
@@ -43,8 +53,13 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
   const [showCapGuide, setShowCapGuide] = useState(false);
   const [phaseU, setPhaseU] = useState(0.28);
   const [playing, setPlaying] = useState(false);
-  const [studyMode, setStudyMode] = useState<'guided' | 'review'>('guided');
+  const [studyMode, setStudyMode] = useState<'pogil' | 'review'>('pogil');
   const [sessionSeed] = useState<number>(() => (Date.now() ^ 0x706174) & 0x7fffffff);
+
+  const [observeArrowsByCond, setObserveArrowsByCond] = useState<
+    Partial<Record<CycleConditionId, Partial<Record<CurveMetricKey, ArrowDir>>>>
+  >({});
+  const [observeSubmittedByCond, setObserveSubmittedByCond] = useState<Partial<Record<CycleConditionId, boolean>>>({});
   const [pickedByCond, setPickedByCond] = useState<Partial<Record<CycleConditionId, number>>>({});
 
   const normalBaseline = useMemo(() => simulateCardiacCycle(getParamsForCondition('normal')), []);
@@ -75,9 +90,28 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
   const meta = CYCLE_CONDITION_CATALOG[conditionId];
   const m = sim.metrics;
   const qShuffled = shuffledByCond[conditionId];
+
+  const expectedObserve: Record<CurveMetricKey, ArrowDir> = {
+    edv: classifyGuytonArrow(sim.metrics.edvMl, normalBaseline.metrics.edvMl, 5),
+    esv: classifyGuytonArrow(sim.metrics.esvMl, normalBaseline.metrics.esvMl, 4),
+    lvPeak: classifyGuytonArrow(sim.metrics.lvPeakMmHg, normalBaseline.metrics.lvPeakMmHg, 8),
+  };
+
+  const observeDone = Boolean(observeSubmittedByCond[conditionId]);
+  const currentObservePicks = observeArrowsByCond[conditionId] ?? {};
+  const readyObserve = CURVE_ARROW_LABELS.every((row) => currentObservePicks[row.key] !== undefined);
   const pickedIdx = pickedByCond[conditionId];
-  const answered = pickedIdx !== undefined;
-  const isUnlocked = studyMode === 'review' || answered;
+  const answeredDeduce = pickedIdx !== undefined;
+
+  const pogilStage: PathologyPogilStage = !observeDone
+    ? 'observe'
+    : !answeredDeduce
+      ? 'deduce'
+      : 'complete';
+
+  const telemetryUnlocked = studyMode === 'review' || observeDone;
+  const deduceUnlocked = studyMode === 'review' || observeDone;
+  const synthesisUnlocked = studyMode === 'review' || (observeDone && answeredDeduce);
 
   return (
     <div className="module-stack">
@@ -85,19 +119,19 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
         <div className="module-top-row">
           <div>
             <span className="badge badge-teal">Stage 3 · Pathology &amp; Hemodynamic Shifts Atlas</span>
-            <h2>Reason First → Define Every Change → Memorize</h2>
+            <h2>Observe Curves → Deduce Mechanism → Define &amp; Memorize</h2>
             <p className="muted-text">
-              Understand what is physically malfunctioning first, figure out the resulting hemodynamic shift against the
-              Normal Baseline, then lock in the changes with a clinical memory hook.
+              Read the shifted Wiggers &amp; PV loop curves first against Normal Baseline, figure out what physically
+              causes the shift, then lock in the defined changes with a memory hook.
             </p>
           </div>
           <div className="toolbar-actions">
             <button
               type="button"
-              className={`btn btn-sm ${studyMode === 'guided' ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => setStudyMode('guided')}
+              className={`btn btn-sm ${studyMode === 'pogil' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setStudyMode('pogil')}
             >
-              Guided Reasoning
+              POGIL Mode (3-Stage)
             </button>
             <button
               type="button"
@@ -132,7 +166,7 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
 
         <div className="pill-tabs">
           {ALL_CONDITIONS.map((id) => {
-            const done = pickedByCond[id] !== undefined;
+            const done = Boolean(observeSubmittedByCond[id]) && pickedByCond[id] !== undefined;
             return (
               <button
                 key={id}
@@ -173,7 +207,6 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
         </div>
       </section>
 
-      {/* STEP 1: WHAT IS HAPPENING? + FIGURE IT OUT FIRST */}
       <section className="card atlas-detail-card">
         <div className="atlas-head">
           <div>
@@ -182,7 +215,7 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
             </span>
             <h3>{meta.name}</h3>
           </div>
-          {isUnlocked && (
+          {telemetryUnlocked && (
             <div className="telemetry-grid">
               <div className="tele-item">
                 <span>EDV / ESV</span>
@@ -214,51 +247,134 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
           )}
         </div>
 
-        {/* 1. What Is Happening + Figure It Out */}
-        <div className="atlas-columns">
-          <div className="teaching-callout neutral">
-            <strong>1. What Is Physically Happening?</strong>
-            <p>{meta.whatIsHappening}</p>
+        {studyMode === 'pogil' && (
+          <div className="pogil-progress-strip">
+            <div className={`pogil-stage-pill ${pogilStage === 'observe' ? 'is-active' : 'is-done'}`}>
+              <span>1</span> Observe Shifted Curves (vs Ghost)
+            </div>
+            <div
+              className={`pogil-stage-pill ${
+                pogilStage === 'deduce' ? 'is-active' : pogilStage === 'complete' ? 'is-done' : ''
+              }`}
+            >
+              <span>2</span> Deduce Physical Mechanism
+            </div>
+            <div className={`pogil-stage-pill ${pogilStage === 'complete' ? 'is-done is-active' : ''}`}>
+              <span>3</span> Define Changes &amp; Memory Hook
+            </div>
           </div>
+        )}
 
-          <div className="pogil-card">
-            <div className="qc-header">
-              <span className="badge badge-red">Figure It Out First</span>
-              {answered && (
-                <strong className={pickedIdx === qShuffled.correctIndex ? 'pos-text' : 'neg-text'}>
-                  {pickedIdx === qShuffled.correctIndex ? '✓ Deduced cleanly!' : '✗ Check mechanical cascade'}
-                </strong>
-              )}
+        {/* STAGE 1: WHAT IS HAPPENING + OBSERVE CURVE ARROWS */}
+        <div className={deduceUnlocked ? 'atlas-columns' : 'module-stack'}>
+          <div className="module-stack">
+            <div className="teaching-callout neutral">
+              <strong>What Is Physically Happening?</strong>
+              <p>{meta.whatIsHappening}</p>
             </div>
-            <p className="qc-question">{meta.figureItOut.question}</p>
-            <div className="choice-row">
-              {qShuffled.choices.map((c, idx) => (
-                <button
-                  key={c}
-                  type="button"
-                  disabled={answered}
-                  className={`choice-btn ${answered && idx === qShuffled.correctIndex ? 'is-true-dx' : ''} ${
-                    answered && pickedIdx === idx && idx !== qShuffled.correctIndex ? 'is-wrong-dx' : ''
-                  }`}
-                  onClick={() => setPickedByCond((prev) => ({ ...prev, [conditionId]: idx }))}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-            {answered && (
-              <p className="qc-explanation">
-                <strong>Why:</strong> {meta.figureItOut.explanation}
-              </p>
+
+            {studyMode === 'pogil' && (
+              <div className="pogil-card">
+                <div className="qc-header">
+                  <span className="badge badge-blue">POGIL Stage 1 · Read the Curves First</span>
+                  {observeDone && (
+                    <span className="muted-text" style={{ fontSize: '0.78rem', fontWeight: 700 }}>
+                      {CURVE_ARROW_LABELS.filter((r) => currentObservePicks[r.key] === expectedObserve[r.key]).length}/3 matched
+                    </span>
+                  )}
+                </div>
+                <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  Compare the blue active PV loop &amp; Wiggers tracings against the dashed gray baseline above:
+                </p>
+                <div className="pogil-arrow-grid">
+                  {CURVE_ARROW_LABELS.map((item) => {
+                    const picked = currentObservePicks[item.key];
+                    const exp = expectedObserve[item.key];
+                    return (
+                      <div
+                        key={item.key}
+                        className={`pogil-arrow-row ${observeDone ? (picked === exp ? 'is-correct' : 'is-wrong') : ''}`}
+                      >
+                        <span>{item.label}</span>
+                        <div className="pogil-arrow-btns">
+                          {(['up', 'same', 'down'] as ArrowDir[]).map((dir) => (
+                            <button
+                              key={dir}
+                              type="button"
+                              disabled={observeDone}
+                              className={`pogil-arrow-btn ${picked === dir ? 'is-selected' : ''} ${
+                                observeDone && exp === dir ? 'is-correct' : ''
+                              } ${observeDone && picked === dir && exp !== dir ? 'is-wrong' : ''}`}
+                              onClick={() =>
+                                setObserveArrowsByCond((prev) => ({
+                                  ...prev,
+                                  [conditionId]: { ...(prev[conditionId] ?? {}), [item.key]: dir },
+                                }))
+                              }
+                            >
+                              {dir === 'up' ? '↑ Higher' : dir === 'down' ? '↓ Lower' : '↔ Same'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {!observeDone && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!readyObserve}
+                    onClick={() => setObserveSubmittedByCond((prev) => ({ ...prev, [conditionId]: true }))}
+                  >
+                    Check Curve Observation &amp; Reveal Telemetry →
+                  </button>
+                )}
+              </div>
             )}
           </div>
+
+          {/* STAGE 2: FIGURE IT OUT FIRST (MECHANISM DEDUCTION) */}
+          {deduceUnlocked && (
+            <div className="pogil-card">
+              <div className="qc-header">
+                <span className="badge badge-red">POGIL Stage 2 · Deduce the Mechanism</span>
+                {answeredDeduce && (
+                  <strong className={pickedIdx === qShuffled.correctIndex ? 'pos-text' : 'neg-text'}>
+                    {pickedIdx === qShuffled.correctIndex ? '✓ Deduced cleanly!' : '✗ Check mechanical cascade'}
+                  </strong>
+                )}
+              </div>
+              <p className="qc-question">{meta.figureItOut.question}</p>
+              <div className="choice-row">
+                {qShuffled.choices.map((c, idx) => (
+                  <button
+                    key={c}
+                    type="button"
+                    disabled={answeredDeduce}
+                    className={`choice-btn ${answeredDeduce && idx === qShuffled.correctIndex ? 'is-true-dx' : ''} ${
+                      answeredDeduce && pickedIdx === idx && idx !== qShuffled.correctIndex ? 'is-wrong-dx' : ''
+                    }`}
+                    onClick={() => setPickedByCond((prev) => ({ ...prev, [conditionId]: idx }))}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+              {answeredDeduce && (
+                <p className="qc-explanation">
+                  <strong>Why:</strong> {meta.figureItOut.explanation}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* 2. DEFINED CHANGES + 3. MEMORABLE MEMORY HOOK */}
-        {isUnlocked ? (
+        {/* STAGE 3: DEFINED CHANGES + MEMORABLE MEMORY HOOK */}
+        {synthesisUnlocked ? (
           <div className="module-stack" style={{ marginTop: 6 }}>
             <div>
-              <h4 style={{ marginBottom: 8 }}>2. Defined Hemodynamic &amp; Loop Changes</h4>
+              <h4 style={{ marginBottom: 8 }}>Defined Hemodynamic &amp; Loop Changes</h4>
               <div className="defined-changes-grid">
                 {meta.definedChanges.map((item) => {
                   const badge = directionBadge(item.direction);
@@ -277,7 +393,7 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
 
             <div className="atlas-columns">
               <div className="memory-hook-card">
-                <span className="badge badge-teal">3. Memorable Way to Memorize It</span>
+                <span className="badge badge-teal">Memorable Way to Memorize It</span>
                 <h4 style={{ marginTop: 6 }}>{meta.memoryHook.title}</h4>
                 <p className="memory-mnemonic">{meta.memoryHook.mnemonic}</p>
                 <p className="memory-story">{meta.memoryHook.visualStory}</p>
@@ -296,10 +412,11 @@ export const PathologyAtlasModule: React.FC<PathologyAtlasModuleProps> = ({
           </div>
         ) : (
           <div className="teaching-callout" style={{ marginTop: 4 }}>
-            <strong>Locked Until You Figure It Out:</strong>
+            <strong>POGIL Progression:</strong>
             <p>
-              Use the Wiggers diagram, PV loop ghost, and "What Is Physically Happening" above to answer the reasoning prompt
-              — then unlock the structured change summary and memory hook (or switch to <em>Quick Review All</em>).
+              {pogilStage === 'observe'
+                ? 'Step 1: Inspect the active blue curves vs. dashed gray baseline above and verify EDV, ESV, and Peak Pressure arrows.'
+                : 'Step 2: Deduce why the physical lesion produces these shifts to unlock the defined summary and memory hook (or choose Quick Review All).'}
             </p>
           </div>
         )}

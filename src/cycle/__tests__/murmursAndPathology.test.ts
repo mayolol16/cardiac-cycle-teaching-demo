@@ -2,7 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CYCLE_CONDITION_CATALOG } from '../catalog';
-import { MURMUR_CATALOG, MURMUR_ORDER, MURMUR_QUIZ_BANK } from '../murmursData';
+import {
+  bucketManeuverEffect,
+  MURMUR_CATALOG,
+  MURMUR_ORDER,
+  MURMUR_QUIZ_BANK,
+  PREDICTED_MANEUVER_IDS,
+} from '../murmursData';
+import { getParamsForCondition, simulateCardiacCycle } from '../physiology';
+import { classifyGuytonArrow } from '../step1Physiology';
 import { CycleConditionId } from '../types';
 
 describe('Pathology Atlas Reason-Define-Memorize & Murmurs Data', () => {
@@ -90,5 +98,44 @@ describe('Pathology Atlas Reason-Define-Memorize & Murmurs Data', () => {
       expect(content).not.toContain('dirty medicine');
       expect(content).not.toContain('ninja nerd');
     }
+  });
+
+  it('computes deterministic Stage 3 POGIL curve directions against baseline and 3-bucket Stage 4 maneuver mappings', () => {
+    const baseline = simulateCardiacCycle(getParamsForCondition('normal'));
+    const getCurveArrows = (id: CycleConditionId) => {
+      const sim = simulateCardiacCycle(getParamsForCondition(id));
+      return {
+        edv: classifyGuytonArrow(sim.metrics.edvMl, baseline.metrics.edvMl, 5),
+        esv: classifyGuytonArrow(sim.metrics.esvMl, baseline.metrics.esvMl, 4),
+        lvPeak: classifyGuytonArrow(sim.metrics.lvPeakMmHg, baseline.metrics.lvPeakMmHg, 8),
+      };
+    };
+
+    const asArrows = getCurveArrows('aortic_stenosis');
+    expect(asArrows.lvPeak).toBe('up');
+
+    const hiAfterArrows = getCurveArrows('high_afterload');
+    expect(hiAfterArrows.esv).toBe('up');
+    expect(hiAfterArrows.lvPeak).toBe('up');
+
+    const msArrows = getCurveArrows('mitral_stenosis');
+    expect(msArrows.edv).toBe('down');
+
+    const arArrows = getCurveArrows('aortic_regurgitation');
+    expect(arArrows.edv).toBe('up');
+
+    const hfArrows = getCurveArrows('hfref');
+    expect(hfArrows.edv).toBe('up');
+    expect(hfArrows.esv).toBe('up');
+
+    expect(PREDICTED_MANEUVER_IDS).toEqual(['squatting', 'valsalva', 'handgrip', 'inspiration']);
+    for (const id of MURMUR_ORDER) {
+      for (const mid of PREDICTED_MANEUVER_IDS) {
+        const bucket = bucketManeuverEffect(MURMUR_CATALOG[id].maneuvers[mid].effect);
+        expect(['louder', 'same', 'softer']).toContain(bucket);
+      }
+    }
+    expect(bucketManeuverEffect(MURMUR_CATALOG.mitral_valve_prolapse.maneuvers.valsalva.effect)).toBe('louder');
+    expect(bucketManeuverEffect(MURMUR_CATALOG.mitral_valve_prolapse.maneuvers.squatting.effect)).toBe('softer');
   });
 });

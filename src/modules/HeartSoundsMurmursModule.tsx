@@ -1,7 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AuscultationSiteId,
+  bucketManeuverEffect,
   EXTRA_HEART_SOUNDS,
+  ManeuverBucket,
   ManeuverEffect,
   MASTER_MANEUVER_RULES,
   MURMUR_CATALOG,
@@ -12,6 +14,7 @@ import {
   MurmurId,
   MurmurManeuverId,
   MurmurMeta,
+  PREDICTED_MANEUVER_IDS,
 } from '../cycle/murmursData';
 import { createPrng } from '../cycle/prng';
 
@@ -73,9 +76,13 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
   const [tab, setTab] = useState<MurmurTab>('explorer');
   const [murmurId, setMurmurId] = useState<MurmurId>('aortic_stenosis');
   const [maneuverId, setManeuverId] = useState<MurmurManeuverId>('baseline');
-  const [studyMode, setStudyMode] = useState<'guided' | 'review'>('guided');
+  const [studyMode, setStudyMode] = useState<'pogil' | 'review'>('pogil');
   const [sessionSeed] = useState<number>(() => (Date.now() ^ 0x6d7572) & 0x7fffffff);
   const [pickedByMurmur, setPickedByMurmur] = useState<Partial<Record<MurmurId, number>>>({});
+  const [maneuverPicksByMurmur, setManeuverPicksByMurmur] = useState<
+    Partial<Record<MurmurId, Partial<Record<MurmurManeuverId, ManeuverBucket>>>>
+  >({});
+  const [maneuverSubmittedByMurmur, setManeuverSubmittedByMurmur] = useState<Partial<Record<MurmurId, boolean>>>({});
   const [quizIdx, setQuizIdx] = useState(0);
   const [quizPick, setQuizPick] = useState<number | null>(null);
   const [quizCorrect, setQuizCorrect] = useState(0);
@@ -83,9 +90,21 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
 
   const audioCtxRef = useRef<AudioContext | null>(null);
 
+  const selectMurmur = (id: MurmurId) => {
+    setMurmurId(id);
+    setManeuverId('baseline');
+  };
+
+  const pickedIdx = pickedByMurmur[murmurId];
+  const answered = pickedIdx !== undefined;
+  const currentManeuverPicks = maneuverPicksByMurmur[murmurId] ?? {};
+  const maneuverSubmitted = Boolean(maneuverSubmittedByMurmur[murmurId]);
+  const allFourManeuversPicked = PREDICTED_MANEUVER_IDS.every((mid) => currentManeuverPicks[mid] !== undefined);
+  const liveManeuversUnlocked = studyMode === 'review' || (answered && maneuverSubmitted);
+  const effectiveManeuverId: MurmurManeuverId = liveManeuversUnlocked ? maneuverId : 'baseline';
   const murmur: MurmurMeta = MURMUR_CATALOG[murmurId];
-  const maneuverMeta = MURMUR_MANEUVERS[maneuverId];
-  const currentEffect = murmur.maneuvers[maneuverId];
+  const maneuverMeta = MURMUR_MANEUVERS[effectiveManeuverId];
+  const currentEffect = murmur.maneuvers[effectiveManeuverId];
   const effectBadge = formatEffectBadge(currentEffect.effect);
 
   const shuffledByMurmur = useMemo(() => {
@@ -106,9 +125,6 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
     [sessionSeed]
   );
 
-  const pickedIdx = pickedByMurmur[murmurId];
-  const answered = pickedIdx !== undefined;
-  const isUnlocked = studyMode === 'review' || answered;
   const qShuffled = shuffledByMurmur[murmurId];
 
   // Lightweight Web Audio cadence synthesis for heart sounds & murmur shapes
@@ -274,11 +290,11 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
               tabIndex={0}
               aria-label={`Select ${site.name} auscultation area (${site.ribSpace})`}
               style={{ cursor: 'pointer' }}
-              onClick={() => setMurmurId(site.defaultMurmur)}
+              onClick={() => selectMurmur(site.defaultMurmur)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  setMurmurId(site.defaultMurmur);
+                  selectMurmur(site.defaultMurmur);
                 }
               }}
             >
@@ -513,16 +529,13 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
             <div className="module-top-row">
               <div className="pill-tabs">
                 {MURMUR_ORDER.map((id) => {
-                  const done = pickedByMurmur[id] !== undefined;
+                  const done = pickedByMurmur[id] !== undefined && Boolean(maneuverSubmittedByMurmur[id]);
                   return (
                     <button
                       key={id}
                       type="button"
                       className={`pill-tab ${murmurId === id ? 'active' : ''}`}
-                      onClick={() => {
-                        setMurmurId(id);
-                        setManeuverId('baseline');
-                      }}
+                      onClick={() => selectMurmur(id)}
                     >
                       {done ? '✓ ' : ''}
                       {MURMUR_CATALOG[id].shortName}
@@ -534,10 +547,13 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
               <div className="toolbar-actions">
                 <button
                   type="button"
-                  className={`btn btn-sm ${studyMode === 'guided' ? 'btn-primary' : 'btn-outline'}`}
-                  onClick={() => setStudyMode('guided')}
+                  className={`btn btn-sm ${studyMode === 'pogil' ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => {
+                    setStudyMode('pogil');
+                    setManeuverId('baseline');
+                  }}
                 >
-                  Guided Reasoning
+                  POGIL Mode (3-Stage)
                 </button>
                 <button
                   type="button"
@@ -569,18 +585,28 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
                   {renderPhonocardiogram()}
                 </div>
 
-                {/* Live Bedside Maneuver Buttons */}
+                {/* Live Bedside Maneuver Buttons (Locked during POGIL Stages 1–2 so waveform never spoils predictions) */}
                 <div className="pill-tabs compact">
-                  {MURMUR_MANEUVER_ORDER.map((mid) => (
-                    <button
-                      key={mid}
-                      type="button"
-                      className={`pill-tab ${maneuverId === mid ? 'active' : ''}`}
-                      onClick={() => setManeuverId(mid)}
-                    >
-                      {MURMUR_MANEUVERS[mid].shortLabel}
-                    </button>
-                  ))}
+                  {MURMUR_MANEUVER_ORDER.map((mid) => {
+                    const locked = !liveManeuversUnlocked && mid !== 'baseline';
+                    return (
+                      <button
+                        key={mid}
+                        type="button"
+                        disabled={locked}
+                        title={
+                          locked
+                            ? 'Complete Stage 1 & Stage 2 Maneuver Predictions below (or switch to Quick Review All) to unlock.'
+                            : MURMUR_MANEUVERS[mid].label
+                        }
+                        className={`pill-tab ${effectiveManeuverId === mid ? 'active' : ''}`}
+                        onClick={() => setManeuverId(mid)}
+                      >
+                        {locked ? '🔒 ' : ''}
+                        {MURMUR_MANEUVERS[mid].shortLabel}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="teaching-callout">
@@ -588,9 +614,9 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
                     {maneuverMeta.label}: {maneuverMeta.physiologyShift}
                   </strong>
                   <p>
-                    {isUnlocked
+                    {liveManeuversUnlocked
                       ? currentEffect.why
-                      : 'Answer "Figure It Out First" below (or enable Quick Review All) to unlock maneuver explanations for this lesion.'}
+                      : 'POGIL Discovery Lock: Baseline cadence is unlocked to explore timing and shape. Complete Stages 1 & 2 below (or switch to Quick Review All) to unlock live bedside maneuver shifts.'}
                   </p>
                 </div>
               </div>
@@ -603,10 +629,26 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
                 <span className="badge badge-blue">{murmur.timing}</span>
                 <h3>{murmur.name}</h3>
               </div>
-              {isUnlocked && (
-                <span className="badge badge-teal">{murmur.bestPosition}</span>
-              )}
+              {liveManeuversUnlocked && <span className="badge badge-teal">{murmur.bestPosition}</span>}
             </div>
+
+            {studyMode === 'pogil' && (
+              <div className="pogil-progress-strip" role="status" aria-label="POGIL stage progress">
+                <span className={`pogil-stage-pill ${answered ? 'is-done' : 'is-active'}`}>
+                  1 · Figure Out Mechanism &amp; Shape
+                </span>
+                <span
+                  className={`pogil-stage-pill ${
+                    maneuverSubmitted ? 'is-done' : answered ? 'is-active' : ''
+                  }`}
+                >
+                  2 · Predict 4 Bedside Maneuvers
+                </span>
+                <span className={`pogil-stage-pill ${liveManeuversUnlocked ? 'is-done' : ''}`}>
+                  3 · Live Simulator &amp; Memory Hook
+                </span>
+              </div>
+            )}
 
             {/* 1. WHAT IS HAPPENING + FIGURE IT OUT */}
             <div className="atlas-columns">
@@ -617,7 +659,7 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
 
               <div className="pogil-card">
                 <div className="qc-header">
-                  <span className="badge badge-red">Figure It Out First</span>
+                  <span className="badge badge-red">Stage 1 · Figure It Out First</span>
                   {answered && (
                     <strong className={pickedIdx === qShuffled.correctIndex ? 'pos-text' : 'neg-text'}>
                       {pickedIdx === qShuffled.correctIndex ? '✓ Deduced cleanly!' : '✗ Check physiology'}
@@ -648,11 +690,117 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
               </div>
             </div>
 
-            {/* 2. DEFINED CHANGES & 3. MEMORY HOOK */}
-            {isUnlocked ? (
+            {/* STAGE 2: PREDICT 4 BEDSIDE MANEUVERS BEFORE UNLOCKING LIVE SIMULATOR */}
+            {studyMode === 'pogil' && answered && (
+              <div className="pogil-card">
+                <div className="qc-header">
+                  <span className="badge badge-blue">Stage 2 · Predict the 4 Bedside Maneuvers</span>
+                  {maneuverSubmitted && (
+                    <strong className="pos-text">
+                      {
+                        PREDICTED_MANEUVER_IDS.filter(
+                          (mid) => currentManeuverPicks[mid] === bucketManeuverEffect(murmur.maneuvers[mid].effect)
+                        ).length
+                      }
+                      /4 correct · Live Simulator Unlocked!
+                    </strong>
+                  )}
+                </div>
+                <p className="muted-text" style={{ margin: '0 0 8px' }}>
+                  Use each maneuver’s preload/afterload shift below to deduce whether turbulent gradient or prolapse volume
+                  makes this murmur louder, softer, or unchanged before unlocking the live simulator.
+                </p>
+
+                <div className="pogil-arrow-grid">
+                  {PREDICTED_MANEUVER_IDS.map((mid) => {
+                    const mMeta = MURMUR_MANEUVERS[mid];
+                    const mEff = murmur.maneuvers[mid];
+                    const trueBucket = bucketManeuverEffect(mEff.effect);
+                    const userBucket = currentManeuverPicks[mid];
+                    const isCorrect = maneuverSubmitted && userBucket === trueBucket;
+                    const isWrong = maneuverSubmitted && userBucket !== trueBucket;
+                    const badge = formatEffectBadge(mEff.effect);
+
+                    return (
+                      <div
+                        key={mid}
+                        className={`pogil-arrow-row ${isCorrect ? 'is-correct' : ''} ${isWrong ? 'is-wrong' : ''}`}
+                      >
+                        <div style={{ flex: 1, minWidth: 200 }}>
+                          <strong>{mMeta.label}</strong>
+                          <p className="muted-text" style={{ margin: '2px 0 0', fontSize: '0.8rem' }}>
+                            {mMeta.physiologyShift}
+                          </p>
+                          {maneuverSubmitted && (
+                            <p style={{ margin: '4px 0 0', fontSize: '0.82rem' }}>
+                              <span className={`maneuver-badge ${badge.cls}`} style={{ marginRight: 6 }}>
+                                {badge.label}
+                              </span>
+                              {mEff.why}
+                            </p>
+                          )}
+                        </div>
+                        <div className="pogil-arrow-btns">
+                          {(
+                            [
+                              { id: 'louder', label: '▲ Louder / Earlier' },
+                              { id: 'same', label: '↔ Unchanged' },
+                              { id: 'softer', label: '▼ Softer / Later' },
+                            ] as Array<{ id: ManeuverBucket; label: string }>
+                          ).map((opt) => {
+                            const selected = userBucket === opt.id;
+                            const showTrue = maneuverSubmitted && trueBucket === opt.id;
+                            const showWrongPick = maneuverSubmitted && selected && trueBucket !== opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                disabled={maneuverSubmitted}
+                                className={`pogil-arrow-btn ${selected && !maneuverSubmitted ? 'is-selected' : ''} ${
+                                  showTrue ? 'is-correct' : ''
+                                } ${showWrongPick ? 'is-wrong' : ''}`}
+                                onClick={() =>
+                                  setManeuverPicksByMurmur((prev) => ({
+                                    ...prev,
+                                    [murmurId]: { ...(prev[murmurId] ?? {}), [mid]: opt.id },
+                                  }))
+                                }
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {!maneuverSubmitted && (
+                  <div className="toolbar-actions" style={{ marginTop: 10 }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={!allFourManeuversPicked}
+                      onClick={() =>
+                        setManeuverSubmittedByMurmur((prev) => ({
+                          ...prev,
+                          [murmurId]: true,
+                        }))
+                      }
+                    >
+                      Check Maneuver Predictions &amp; Unlock Live Simulator →
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* STAGE 3: DEFINED CHANGES & MEMORY HOOK */}
+            {liveManeuversUnlocked ? (
               <div className="module-stack" style={{ marginTop: 6 }}>
                 <div>
-                  <h4 style={{ marginBottom: 8 }}>2. Define All Clinical &amp; Maneuver Changes</h4>
+                  <h4 style={{ marginBottom: 8 }}>3. Define All Clinical &amp; Maneuver Changes</h4>
                   <div className="defined-changes-grid">
                     {murmur.definedChanges.map((item) => (
                       <div key={item.label} className="change-row">
@@ -691,10 +839,15 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
               </div>
             ) : (
               <div className="teaching-callout">
-                <strong>Locked Until Reasoned Through:</strong>
+                <strong>
+                  {answered
+                    ? 'Stage 2 Required to Unlock Stage 3 & Live Maneuver Simulator:'
+                    : 'Locked Until Reasoned Through:'}
+                </strong>
                 <p>
-                  Use the chest map hotspot, timing trace, and physical flow mechanism above to solve the reasoning prompt
-                  — or click <em>Quick Review All</em>.
+                  {answered
+                    ? 'Predict the 4 bedside maneuvers above to unlock the full clinical table, memory hook, and live phonocardiogram maneuvers — or click Quick Review All.'
+                    : 'Use the chest map hotspot, baseline timing cadence, and physical flow mechanism above to solve Stage 1 — or click Quick Review All.'}
                 </p>
               </div>
             )}

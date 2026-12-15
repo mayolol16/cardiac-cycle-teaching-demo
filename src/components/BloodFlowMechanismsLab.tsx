@@ -3,7 +3,13 @@ import { computePoiseuilleHemodynamics, VASCULAR_BED_PROFILES } from '../cycle/f
 
 type TreeMetricTab = 'pressure' | 'area_velocity' | 'volume';
 
-export const BloodFlowMechanismsLab: React.FC = () => {
+interface BloodFlowMechanismsLabProps {
+  pogilDiscovery?: boolean;
+}
+
+export const BloodFlowMechanismsLab: React.FC<BloodFlowMechanismsLabProps> = ({
+  pogilDiscovery = false,
+}) => {
   const [radiusRatio, setRadiusRatio] = useState(1.0);
   const [deltaPMmHg, setDeltaPMmHg] = useState(90);
   const [viscosityRatio, setViscosityRatio] = useState(1.0);
@@ -234,13 +240,13 @@ export const BloodFlowMechanismsLab: React.FC = () => {
               Normal (1.0×)
             </button>
             <button type="button" className="btn btn-sm btn-outline" onClick={() => { setRadiusRatio(0.5); setDeltaPMmHg(90); setViscosityRatio(1.0); }}>
-              ½ Radius → 16× R!
+              {pogilDiscovery ? 'Test r = 0.5×' : '½ Radius → 16× R!'}
             </button>
             <button type="button" className="btn btn-sm btn-outline" onClick={() => { setRadiusRatio(2.0); setDeltaPMmHg(90); setViscosityRatio(1.0); }}>
-              2× Radius → 1/16 R
+              {pogilDiscovery ? 'Test r = 2.0×' : '2× Radius → 1/16 R'}
             </button>
             <button type="button" className="btn btn-sm btn-outline" onClick={() => { setRadiusRatio(1.0); setDeltaPMmHg(90); setViscosityRatio(1.8); }}>
-              Polycythemia (↑η)
+              {pogilDiscovery ? 'Test η = 1.8×' : 'Polycythemia (↑η)'}
             </button>
           </div>
 
@@ -283,23 +289,33 @@ export const BloodFlowMechanismsLab: React.FC = () => {
             {renderVascularTreeChart()}
           </div>
 
-          <div className="defined-changes-grid">
+          {!pogilDiscovery ? (
+            <div className="defined-changes-grid">
+              <div className="teaching-callout neutral">
+                <strong>Parallel vs. Series Circuits</strong>
+                <p>
+                  Body organs are wired in <strong>PARALLEL</strong>: Total Resistance drops when you add parallel beds
+                  (1/R_total = 1/R₁ + 1/R₂...), and dilating one organ boosts its own flow without starving others!
+                </p>
+              </div>
+              <div className="teaching-callout">
+                <strong>Fick &amp; Ohm’s Laws Together</strong>
+                <p>
+                  <strong>Ohm’s Law:</strong> <code>Q = ΔP ÷ R</code> (or <code>MAP − P_RA = CO × TPR</code>).
+                  <br />
+                  <strong>Fick Principle:</strong> <code>CO = VO₂ ÷ (CaO₂ − CvO₂)</code> (how organs extract O₂).
+                </p>
+              </div>
+            </div>
+          ) : (
             <div className="teaching-callout neutral">
-              <strong>Parallel vs. Series Circuits</strong>
+              <strong>POGIL Experiment Mode</strong>
               <p>
-                Body organs are wired in <strong>PARALLEL</strong>: Total Resistance drops when you add parallel beds
-                (1/R_total = 1/R₁ + 1/R₂...), and dilating one organ boosts its own flow without starving others!
+                Vary <strong>Radius (r)</strong>, <strong>ΔP</strong>, and <strong>Viscosity (η)</strong> on the left and
+                compare the 3 Vascular Tree curves above to formulate the laws below yourself before unlocking summary formulas.
               </p>
             </div>
-            <div className="teaching-callout">
-              <strong>Fick &amp; Ohm’s Laws Together</strong>
-              <p>
-                <strong>Ohm’s Law:</strong> <code>Q = ΔP ÷ R</code> (or <code>MAP − P_RA = CO × TPR</code>).
-                <br />
-                <strong>Fick Principle:</strong> <code>CO = VO₂ ÷ (CaO₂ − CvO₂)</code> (how organs extract O₂).
-              </p>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

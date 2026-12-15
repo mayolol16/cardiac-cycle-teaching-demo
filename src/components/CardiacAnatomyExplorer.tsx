@@ -3,10 +3,12 @@ import { BLOOD_DROP_PATHWAY } from '../cycle/foundationsData';
 
 interface CardiacAnatomyExplorerProps {
   showThicknessComparison?: boolean;
+  pogilDiscovery?: boolean;
 }
 
 export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
   showThicknessComparison = true,
+  pogilDiscovery = false,
 }) => {
   const [stopIdx, setStopIdx] = useState(0);
   const [autoWalk, setAutoWalk] = useState(false);
@@ -179,7 +181,7 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
               RV
             </text>
             <text x="118" y="198" fontSize="7" fontWeight="700" fill="#2563EB" textAnchor="middle">
-              Thin (~4mm)
+              {pogilDiscovery ? '~4 mm wall' : 'Thin (~4mm)'}
             </text>
 
             {/* Left Atrium */}
@@ -199,7 +201,7 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
               LV
             </text>
             <text x="204" y="198" fontSize="7" fontWeight="700" fill="#DC2626" textAnchor="middle">
-              Thick (~12mm)
+              {pogilDiscovery ? '~12 mm wall' : 'Thick (~12mm)'}
             </text>
 
             {/* Septum + Conduction Bundle Highlight */}
@@ -282,14 +284,18 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
               <span className="badge badge-teal">{stop.typicalPressureMmHg}</span>
             </div>
             <h3>{stop.name}</h3>
-            <p style={{ fontSize: '0.88rem' }}>{stop.roleSummary}</p>
+            <p style={{ fontSize: '0.88rem' }}>
+              {pogilDiscovery && (stop.id === 'rv' || stop.id === 'lv')
+                ? `Chamber receives blood from the ${stop.id === 'rv' ? 'Right Atrium via Tricuspid Valve' : 'Left Atrium via Mitral Valve'} and generates ${stop.typicalPressureMmHg} during one cardiac cycle.`
+                : stop.roleSummary}
+            </p>
             <div className="tele-pill-row" style={{ marginTop: 4 }}>
               <span className="step-chip">Circuit: {stop.circuit}</span>
               <span className="step-chip">Press: {stop.typicalPressureMmHg}</span>
             </div>
           </div>
 
-          {showThicknessComparison && (
+          {showThicknessComparison && !pogilDiscovery ? (
             <div className="atlas-columns">
               <div className="teaching-callout neutral">
                 <strong>2 Circuits in Series (Same 5 L/min Flow!)</strong>
@@ -312,7 +318,15 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
                 </p>
               </div>
             </div>
-          )}
+          ) : pogilDiscovery ? (
+            <div className="teaching-callout neutral">
+              <strong>POGIL Model Discovery Active</strong>
+              <p>
+                Walk stops 1 → 12 on the diagram and compare chamber pressures &amp; wall measurements directly from the
+                model, then answer the inquiry below to unlock the summary synthesis cards.
+              </p>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

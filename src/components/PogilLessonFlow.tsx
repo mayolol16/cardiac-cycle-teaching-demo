@@ -9,6 +9,10 @@ export interface PogilCaseConfig {
   label: string;
   clinicalStem: string;
   explorePrompt: string;
+  exploreQuestion?: string;
+  exploreChoices?: string[];
+  exploreCorrectIndex?: number;
+  exploreTakeaway?: string;
   effectQuestion: string;
   effectChoices: string[];
   effectCorrectIndex: number;
@@ -34,6 +38,8 @@ interface PogilLessonFlowProps {
 }
 
 interface CaseState {
+  explorePick: number | null;
+  exploreSubmitted: boolean;
   stage: PogilStage;
   inspectStage: PogilStage;
   effectPick: number | null;
@@ -45,6 +51,8 @@ interface CaseState {
 }
 
 const INITIAL_CASE_STATE: CaseState = {
+  explorePick: null,
+  exploreSubmitted: false,
   stage: 'baseline',
   inspectStage: 'baseline',
   effectPick: null,
@@ -96,11 +104,14 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
 
   const activeCase = cases.find((c) => c.id === activeCaseId) ?? cases[0];
   const st: CaseState = stateByCase[activeCase.id] ?? INITIAL_CASE_STATE;
+  const hasExploreGate = Boolean(activeCase.exploreQuestion && activeCase.exploreChoices && activeCase.exploreChoices.length > 0);
+  const exploreUnlocked = !hasExploreGate || st.exploreSubmitted;
 
   const shuffledByCase = useMemo(() => {
     const map: Record<
       string,
       {
+        explore: { choices: string[]; correctIndex: number } | null;
         effect: { choices: string[]; correctIndex: number };
         comp: { choices: string[]; correctIndex: number };
       }
@@ -108,6 +119,10 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
     cases.forEach((c) => {
       const h = hashId(c.id);
       map[c.id] = {
+        explore:
+          c.exploreChoices && c.exploreChoices.length > 0
+            ? shuffleWithSeed(c.exploreChoices, c.exploreCorrectIndex ?? 0, (sessionSeed + h * 7 + 11) & 0x7fffffff)
+            : null,
         effect: shuffleWithSeed(c.effectChoices, c.effectCorrectIndex, (sessionSeed + h) & 0x7fffffff),
         comp: shuffleWithSeed(c.compChoices, c.compCorrectIndex, (sessionSeed + h * 3 + 41) & 0x7fffffff),
       };
@@ -139,6 +154,14 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
     !activeCase.compArrows ||
     activeCase.compArrows.every((row) => st.compArrowPicks[row.variable] !== undefined);
   const readyComp = st.compPick !== null && compArrowsReady;
+
+  const submitExplore = () => {
+    if (st.explorePick === null) return;
+    updateCase((curr) => ({
+      ...curr,
+      exploreSubmitted: true,
+    }));
+  };
 
   const submitEffect = () => {
     if (!readyEffect) return;
@@ -197,25 +220,37 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
             })}
           </div>
           <span className="badge badge-teal">
-            {completedCases.length}/{cases.length} cases reasoned
+            {completedCases.length}/{cases.length} POGIL cases reasoned
           </span>
         </div>
       )}
 
       {/* POGIL 3-Phase Progress Strip */}
       <div className="pogil-progress-strip">
-        <div className={`pogil-stage-pill ${st.stage === 'baseline' ? 'is-active' : 'is-done'}`}>
-          <span>1</span> Inspect Baseline &amp; Predict Primary Effect
+        <div
+          className={`pogil-stage-pill ${
+            !exploreUnlocked ? 'is-active' : 'is-done'
+          } ${!hasExploreGate && st.stage === 'baseline' ? 'is-active' : ''}`}
+        >
+          <span>1</span> {hasExploreGate ? 'Explore Raw Model' : 'Inspect Baseline & Predict'}
         </div>
         <div
           className={`pogil-stage-pill ${
-            st.stage === 'effect' ? 'is-active' : st.stage === 'compensated' ? 'is-done' : ''
+            exploreUnlocked && st.stage === 'baseline'
+              ? 'is-active'
+              : st.stage !== 'baseline'
+                ? 'is-done'
+                : ''
           }`}
         >
-          <span>2</span> See Effect &amp; Predict Compensation
+          <span>2</span> {hasExploreGate ? 'Predict Primary Effect' : 'See Effect & Predict Compensation'}
         </div>
-        <div className={`pogil-stage-pill ${st.stage === 'compensated' ? 'is-done is-active' : ''}`}>
-          <span>3</span> Compensated State &amp; Synthesis
+        <div
+          className={`pogil-stage-pill ${
+            st.stage === 'effect' ? 'is-active' : st.stage === 'compensated' ? 'is-done is-active' : ''
+          }`}
+        >
+          <span>3</span> {hasExploreGate ? 'Compensation & Synthesis' : 'Compensated State & Synthesis'}
         </div>
       </div>
 
@@ -257,39 +292,38 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
 
       {/* Clinical Scenario Stem */}
       <div className="pogil-stem-box">
-        <span className="badge badge-red">Guided Inquiry · {activeCase.label}</span>
+        <span className="badge badge-red">POGIL Inquiry · {activeCase.label}</span>
         <p style={{ marginTop: 4 }}>{activeCase.clinicalStem}</p>
         <p className="muted-text" style={{ marginTop: 4, fontSize: '0.84rem' }}>
           {activeCase.explorePrompt}
         </p>
       </div>
 
-      <div className={st.stage !== 'baseline' ? 'atlas-columns' : 'module-stack'}>
-        {/* STAGE 1: PREDICT PRIMARY EFFECT */}
+      {/* STAGE 0 / MODEL EXPLORATION CHECK (WHEN PRESENT) */}
+      {hasExploreGate && sh.explore && (
         <div className="pogil-card">
           <div className="qc-header">
-            <span className="badge badge-teal">Step A · Reason Through Primary Effect</span>
-            {st.effectSubmitted && (
-              <strong className={st.effectPick === sh.effect.correctIndex ? 'pos-text' : 'neg-text'}>
-                {st.effectPick === sh.effect.correctIndex ? '✓ Reasoning matched' : '✗ Compare model shift'}
+            <span className="badge badge-blue">Part 1 · Explore &amp; Orient to the Model</span>
+            {st.exploreSubmitted && (
+              <strong className={st.explorePick === sh.explore.correctIndex ? 'pos-text' : 'neg-text'}>
+                {st.explorePick === sh.explore.correctIndex ? '✓ Model reading verified' : '✗ Compare raw model'}
               </strong>
             )}
           </div>
-          <p className="qc-question">{activeCase.effectQuestion}</p>
-
+          <p className="qc-question">{activeCase.exploreQuestion}</p>
           <div className="choice-row">
-            {sh.effect.choices.map((c, idx) => {
-              const picked = st.effectPick === idx;
-              const isTrue = idx === sh.effect.correctIndex;
+            {sh.explore.choices.map((c, idx) => {
+              const picked = st.explorePick === idx;
+              const isTrue = idx === (sh.explore?.correctIndex ?? -1);
               return (
                 <button
                   key={c}
                   type="button"
-                  disabled={st.effectSubmitted}
-                  className={`choice-btn ${!st.effectSubmitted && picked ? 'is-selected' : ''} ${
-                    st.effectSubmitted && isTrue ? 'is-true-dx' : ''
-                  } ${st.effectSubmitted && picked && !isTrue ? 'is-wrong-dx' : ''}`}
-                  onClick={() => updateCase((curr) => ({ ...curr, effectPick: idx }))}
+                  disabled={st.exploreSubmitted}
+                  className={`choice-btn ${!st.exploreSubmitted && picked ? 'is-selected' : ''} ${
+                    st.exploreSubmitted && isTrue ? 'is-true-dx' : ''
+                  } ${st.exploreSubmitted && picked && !isTrue ? 'is-wrong-dx' : ''}`}
+                  onClick={() => updateCase((curr) => ({ ...curr, explorePick: idx }))}
                 >
                   {c}
                 </button>
@@ -297,87 +331,55 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
             })}
           </div>
 
-          {activeCase.effectArrows && activeCase.effectArrows.length > 0 && (
-            <div className="pogil-arrow-grid">
-              {activeCase.effectArrows.map((row) => {
-                const pickedDir = st.effectArrowPicks[row.variable];
-                return (
-                  <div
-                    key={row.variable}
-                    className={`pogil-arrow-row ${
-                      st.effectSubmitted ? (pickedDir === row.expected ? 'is-correct' : 'is-wrong') : ''
-                    }`}
-                  >
-                    <span>{row.variable}</span>
-                    <div className="pogil-arrow-btns">
-                      {ARROW_OPTS.map((opt) => {
-                        const isSel = pickedDir === opt.dir;
-                        const isExp = row.expected === opt.dir;
-                        return (
-                          <button
-                            key={opt.dir}
-                            type="button"
-                            disabled={st.effectSubmitted}
-                            className={`pogil-arrow-btn ${isSel ? 'is-selected' : ''} ${
-                              st.effectSubmitted && isExp ? 'is-correct' : ''
-                            } ${st.effectSubmitted && isSel && !isExp ? 'is-wrong' : ''}`}
-                            onClick={() =>
-                              updateCase((curr) => ({
-                                ...curr,
-                                effectArrowPicks: { ...curr.effectArrowPicks, [row.variable]: opt.dir },
-                              }))
-                            }
-                          >
-                            {opt.symbol} {opt.text}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {!st.effectSubmitted ? (
-            <button type="button" className="btn btn-primary" disabled={!readyEffect} onClick={submitEffect}>
-              Check Prediction &amp; Reveal Primary Effect →
+          {!st.exploreSubmitted ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={st.explorePick === null}
+              onClick={submitExplore}
+            >
+              Confirm Model Reading &amp; Unlock Prediction →
             </button>
           ) : (
-            <div className="teaching-callout neutral" style={{ marginTop: 4 }}>
-              <strong>{activeCase.effectTitle}</strong>
-              <p>{activeCase.effectMechanism}</p>
-            </div>
+            activeCase.exploreTakeaway && (
+              <div className="teaching-callout neutral" style={{ marginTop: 4 }}>
+                <strong>Model Observation Confirmed</strong>
+                <p>{activeCase.exploreTakeaway}</p>
+              </div>
+            )
           )}
         </div>
+      )}
 
-        {/* STAGE 2: PREDICT COMPENSATION (ONLY UNLOCKED AFTER STAGE 1) */}
-        {st.stage !== 'baseline' && (
+      {exploreUnlocked && (
+        <div className={st.stage !== 'baseline' ? 'atlas-columns' : 'module-stack'}>
+          {/* STAGE 2: PREDICT PRIMARY EFFECT */}
           <div className="pogil-card">
             <div className="qc-header">
-              <span className="badge badge-red">Step B · Reason Through Compensation</span>
-              {st.compSubmitted && (
-                <strong className={st.compPick === sh.comp.correctIndex ? 'pos-text' : 'neg-text'}>
-                  {st.compPick === sh.comp.correctIndex ? '✓ Compensation matched' : '✗ Review compensation'}
+              <span className="badge badge-teal">
+                {hasExploreGate ? 'Part 2 · Reason Through Primary Effect' : 'Step A · Reason Through Primary Effect'}
+              </span>
+              {st.effectSubmitted && (
+                <strong className={st.effectPick === sh.effect.correctIndex ? 'pos-text' : 'neg-text'}>
+                  {st.effectPick === sh.effect.correctIndex ? '✓ Reasoning matched' : '✗ Compare model shift'}
                 </strong>
               )}
             </div>
-            <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>{activeCase.compPrompt}</p>
-            <p className="qc-question">{activeCase.compQuestion}</p>
+            <p className="qc-question">{activeCase.effectQuestion}</p>
 
             <div className="choice-row">
-              {sh.comp.choices.map((c, idx) => {
-                const picked = st.compPick === idx;
-                const isTrue = idx === sh.comp.correctIndex;
+              {sh.effect.choices.map((c, idx) => {
+                const picked = st.effectPick === idx;
+                const isTrue = idx === sh.effect.correctIndex;
                 return (
                   <button
                     key={c}
                     type="button"
-                    disabled={st.compSubmitted}
-                    className={`choice-btn ${!st.compSubmitted && picked ? 'is-selected' : ''} ${
-                      st.compSubmitted && isTrue ? 'is-true-dx' : ''
-                    } ${st.compSubmitted && picked && !isTrue ? 'is-wrong-dx' : ''}`}
-                    onClick={() => updateCase((curr) => ({ ...curr, compPick: idx }))}
+                    disabled={st.effectSubmitted}
+                    className={`choice-btn ${!st.effectSubmitted && picked ? 'is-selected' : ''} ${
+                      st.effectSubmitted && isTrue ? 'is-true-dx' : ''
+                    } ${st.effectSubmitted && picked && !isTrue ? 'is-wrong-dx' : ''}`}
+                    onClick={() => updateCase((curr) => ({ ...curr, effectPick: idx }))}
                   >
                     {c}
                   </button>
@@ -385,15 +387,15 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
               })}
             </div>
 
-            {activeCase.compArrows && activeCase.compArrows.length > 0 && (
+            {activeCase.effectArrows && activeCase.effectArrows.length > 0 && (
               <div className="pogil-arrow-grid">
-                {activeCase.compArrows.map((row) => {
-                  const pickedDir = st.compArrowPicks[row.variable];
+                {activeCase.effectArrows.map((row) => {
+                  const pickedDir = st.effectArrowPicks[row.variable];
                   return (
                     <div
                       key={row.variable}
                       className={`pogil-arrow-row ${
-                        st.compSubmitted ? (pickedDir === row.expected ? 'is-correct' : 'is-wrong') : ''
+                        st.effectSubmitted ? (pickedDir === row.expected ? 'is-correct' : 'is-wrong') : ''
                       }`}
                     >
                       <span>{row.variable}</span>
@@ -405,14 +407,14 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
                             <button
                               key={opt.dir}
                               type="button"
-                              disabled={st.compSubmitted}
+                              disabled={st.effectSubmitted}
                               className={`pogil-arrow-btn ${isSel ? 'is-selected' : ''} ${
-                                st.compSubmitted && isExp ? 'is-correct' : ''
-                              } ${st.compSubmitted && isSel && !isExp ? 'is-wrong' : ''}`}
+                                st.effectSubmitted && isExp ? 'is-correct' : ''
+                              } ${st.effectSubmitted && isSel && !isExp ? 'is-wrong' : ''}`}
                               onClick={() =>
                                 updateCase((curr) => ({
                                   ...curr,
-                                  compArrowPicks: { ...curr.compArrowPicks, [row.variable]: opt.dir },
+                                  effectArrowPicks: { ...curr.effectArrowPicks, [row.variable]: opt.dir },
                                 }))
                               }
                             >
@@ -427,22 +429,113 @@ export const PogilLessonFlow: React.FC<PogilLessonFlowProps> = ({
               </div>
             )}
 
-            {!st.compSubmitted ? (
-              <button type="button" className="btn btn-teal" disabled={!readyComp} onClick={submitComp}>
-                Check Reasoning &amp; Reveal Compensated State →
+            {!st.effectSubmitted ? (
+              <button type="button" className="btn btn-primary" disabled={!readyEffect} onClick={submitEffect}>
+                Check Prediction &amp; Reveal Primary Effect →
               </button>
             ) : (
-              <div className="teaching-callout" style={{ marginTop: 4 }}>
-                <strong>{activeCase.compTitle}</strong>
-                <p>{activeCase.compMechanism}</p>
-                <p style={{ marginTop: 6 }}>
-                  <strong>Step 1 Board Synthesis:</strong> {activeCase.step1Rule}
-                </p>
+              <div className="teaching-callout neutral" style={{ marginTop: 4 }}>
+                <strong>{activeCase.effectTitle}</strong>
+                <p>{activeCase.effectMechanism}</p>
               </div>
             )}
           </div>
-        )}
-      </div>
+
+          {/* STAGE 3: PREDICT COMPENSATION (ONLY UNLOCKED AFTER PRIMARY EFFECT) */}
+          {st.stage !== 'baseline' && (
+            <div className="pogil-card">
+              <div className="qc-header">
+                <span className="badge badge-red">
+                  {hasExploreGate ? 'Part 3 · Reason Through Compensation' : 'Step B · Reason Through Compensation'}
+                </span>
+                {st.compSubmitted && (
+                  <strong className={st.compPick === sh.comp.correctIndex ? 'pos-text' : 'neg-text'}>
+                    {st.compPick === sh.comp.correctIndex ? '✓ Compensation matched' : '✗ Review compensation'}
+                  </strong>
+                )}
+              </div>
+              <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>{activeCase.compPrompt}</p>
+              <p className="qc-question">{activeCase.compQuestion}</p>
+
+              <div className="choice-row">
+                {sh.comp.choices.map((c, idx) => {
+                  const picked = st.compPick === idx;
+                  const isTrue = idx === sh.comp.correctIndex;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      disabled={st.compSubmitted}
+                      className={`choice-btn ${!st.compSubmitted && picked ? 'is-selected' : ''} ${
+                        st.compSubmitted && isTrue ? 'is-true-dx' : ''
+                      } ${st.compSubmitted && picked && !isTrue ? 'is-wrong-dx' : ''}`}
+                      onClick={() => updateCase((curr) => ({ ...curr, compPick: idx }))}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeCase.compArrows && activeCase.compArrows.length > 0 && (
+                <div className="pogil-arrow-grid">
+                  {activeCase.compArrows.map((row) => {
+                    const pickedDir = st.compArrowPicks[row.variable];
+                    return (
+                      <div
+                        key={row.variable}
+                        className={`pogil-arrow-row ${
+                          st.compSubmitted ? (pickedDir === row.expected ? 'is-correct' : 'is-wrong') : ''
+                        }`}
+                      >
+                        <span>{row.variable}</span>
+                        <div className="pogil-arrow-btns">
+                          {ARROW_OPTS.map((opt) => {
+                            const isSel = pickedDir === opt.dir;
+                            const isExp = row.expected === opt.dir;
+                            return (
+                              <button
+                                key={opt.dir}
+                                type="button"
+                                disabled={st.compSubmitted}
+                                className={`pogil-arrow-btn ${isSel ? 'is-selected' : ''} ${
+                                  st.compSubmitted && isExp ? 'is-correct' : ''
+                                } ${st.compSubmitted && isSel && !isExp ? 'is-wrong' : ''}`}
+                                onClick={() =>
+                                  updateCase((curr) => ({
+                                    ...curr,
+                                    compArrowPicks: { ...curr.compArrowPicks, [row.variable]: opt.dir },
+                                  }))
+                                }
+                              >
+                                {opt.symbol} {opt.text}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {!st.compSubmitted ? (
+                <button type="button" className="btn btn-teal" disabled={!readyComp} onClick={submitComp}>
+                  Check Reasoning &amp; Reveal Compensated State →
+                </button>
+              ) : (
+                <div className="teaching-callout" style={{ marginTop: 4 }}>
+                  <strong>{activeCase.compTitle}</strong>
+                  <p>{activeCase.compMechanism}</p>
+                  <p style={{ marginTop: 6 }}>
+                    <strong>Step 1 Board Synthesis:</strong> {activeCase.step1Rule}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
