@@ -297,9 +297,19 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       lx += 26 + ctx.measureText(item.label).width;
     }
 
-    // JVP a, c, v markers and S1-S4 labels on Beat 0 (hidden during blind quizzes)
+    // JVP a, c, v markers, valve tags, and S1-S4 labels rendered ON TOP of curves with crisp halo
     if (!hideHints) {
       const ve = simulation.valveEvents;
+      const drawHaloText = (txt: string, tx: number, ty: number) => {
+        ctx.save();
+        ctx.strokeStyle = colors.bg;
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(txt, tx, ty);
+        ctx.fillText(txt, tx, ty);
+        ctx.restore();
+      };
+
       const jvpMarks = [
         { u: Math.max(0.03, ve.mvcU - 0.025), txt: 'a' },
         { u: (ve.mvcU + ve.avoU) * 0.5, txt: 'c' },
@@ -310,15 +320,15 @@ export const WiggersDiagramCanvas: React.FC<WiggersDiagramCanvasProps> = ({
       for (const jm of jvpMarks) {
         const idx = Math.min(simulation.samples.length - 1, Math.floor(jm.u * simulation.samples.length));
         const s = simulation.samples[idx];
-        ctx.fillText(jm.txt, uToX(0, jm.u) - 3, pToY(s.laPressure) - 6);
+        drawHaloText(jm.txt, uToX(0, jm.u) - 3, Math.max(bands.pressure.y + 12, pToY(s.laPressure) - 6));
       }
 
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.fillStyle = colors.phono;
-      ctx.fillText('S1', uToX(0, ve.mvcU + 0.01) - 6, bands.phono.y + 12);
-      ctx.fillText('S2', uToX(0, ve.avcU + 0.01) - 6, bands.phono.y + 12);
-      if (simulation.metrics.hasS3) ctx.fillText('S3', uToX(0, ve.mvoU + 0.085) - 6, bands.phono.y + 12);
-      if (simulation.metrics.hasS4) ctx.fillText('S4', uToX(0, Math.max(0.035, ve.mvcU - 0.025)) - 6, bands.phono.y + 12);
+      drawHaloText('S1', uToX(0, ve.mvcU + 0.01) - 6, bands.phono.y + 12);
+      drawHaloText('S2', uToX(0, ve.avcU + 0.01) - 6, bands.phono.y + 12);
+      if (simulation.metrics.hasS3) drawHaloText('S3', uToX(0, ve.mvoU + 0.085) - 6, bands.phono.y + 12);
+      if (simulation.metrics.hasS4) drawHaloText('S4', uToX(0, Math.max(0.035, ve.mvcU - 0.025)) - 6, bands.phono.y + 12);
     }
 
     // Highlight Marker (for Stage 2 Drill)

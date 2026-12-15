@@ -113,29 +113,6 @@ export const JvpWaveformExplorer: React.FC<JvpWaveformExplorerProps> = ({
             {/* JVP Curve */}
             <path d={jvpPath} fill="none" stroke="#0D9488" strokeWidth="2.6" strokeLinejoin="round" />
 
-            {/* Peak/Trough labels for normal & cannon */}
-            {patternId === 'normal' &&
-              JVP_WAVE_DEFS.map((wd) => {
-                const pt = meta.points.reduce((best, p) =>
-                  Math.abs(p.u - wd.uCenter) < Math.abs(best.u - wd.uCenter) ? p : best
-                );
-                const isSelected = activeWave === wd.key;
-                const isDescent = wd.key === 'x' || wd.key === 'y';
-                return (
-                  <text
-                    key={wd.key}
-                    x={xOf(pt.u)}
-                    y={isDescent ? yJvp(pt.mmHg) + 12 : yJvp(pt.mmHg) - 7}
-                    fontSize={isSelected ? '10' : '8.8'}
-                    fontWeight="800"
-                    fill={isSelected ? '#DC2626' : '#0D9488'}
-                    textAnchor="middle"
-                  >
-                    {wd.key}
-                  </text>
-                );
-              })}
-
             {patternId === 'normal' && (
               <circle
                 cx={xOf(nearestPoint.u)}
@@ -147,29 +124,56 @@ export const JvpWaveformExplorer: React.FC<JvpWaveformExplorerProps> = ({
               />
             )}
 
+            {/* Synchronized Lead II ECG Strip */}
+            <line x1={padL} y1={ecgTop} x2={padL + pw} y2={ecgTop} stroke="var(--svg-ring, #CBD5E1)" strokeWidth="1" />
+            <path d={ecgPath} fill="none" stroke="#059669" strokeWidth="1.9" strokeLinejoin="round" />
+
+            {/* Top Layer Labels (drawn above JVP & ECG waveforms with halo) */}
+            {patternId === 'normal' &&
+              JVP_WAVE_DEFS.map((wd) => {
+                const pt = meta.points.reduce((best, p) =>
+                  Math.abs(p.u - wd.uCenter) < Math.abs(best.u - wd.uCenter) ? p : best
+                );
+                const isSelected = activeWave === wd.key;
+                const isDescent = wd.key === 'x' || wd.key === 'y';
+                const labelY = isDescent
+                  ? Math.min(ecgTop - 5, yJvp(pt.mmHg) + 12)
+                  : Math.max(padT + 10, yJvp(pt.mmHg) - 7);
+                return (
+                  <text
+                    key={wd.key}
+                    x={xOf(pt.u)}
+                    y={labelY}
+                    fontSize={isSelected ? '10' : '8.8'}
+                    fontWeight="800"
+                    fill={isSelected ? '#DC2626' : '#0D9488'}
+                    textAnchor="middle"
+                    className="svg-halo-text"
+                  >
+                    {wd.key}
+                  </text>
+                );
+              })}
+
             {patternId === 'cannon_a' && (
-              <text x={xOf(0.22)} y={yJvp(15.2) - 4} fontSize="8.2" fontWeight="800" fill="#DC2626" textAnchor="middle">
+              <text x={xOf(0.22)} y={Math.max(padT + 10, yJvp(15.2) - 4)} fontSize="8.2" fontWeight="800" fill="#DC2626" textAnchor="middle" className="svg-halo-text">
                 Cannon a!
               </text>
             )}
             {patternId === 'tr_cv' && (
-              <text x={xOf(0.34)} y={yJvp(14.8) - 4} fontSize="8.2" fontWeight="800" fill="#DC2626" textAnchor="middle">
+              <text x={xOf(0.34)} y={Math.max(padT + 10, yJvp(14.8) - 4)} fontSize="8.2" fontWeight="800" fill="#DC2626" textAnchor="middle" className="svg-halo-text">
                 Giant c-v Wave
               </text>
             )}
             {patternId === 'constrictive_y' && (
-              <text x={xOf(0.60)} y={yJvp(3.2) + 12} fontSize="8.2" fontWeight="800" fill="#DC2626" textAnchor="middle">
+              <text x={xOf(0.60)} y={Math.min(ecgTop - 5, yJvp(3.2) + 12)} fontSize="8.2" fontWeight="800" fill="#DC2626" textAnchor="middle" className="svg-halo-text">
                 Steep y Descent
               </text>
             )}
 
-            {/* Synchronized Lead II ECG Strip */}
-            <line x1={padL} y1={ecgTop} x2={padL + pw} y2={ecgTop} stroke="var(--svg-ring, #CBD5E1)" strokeWidth="1" />
-            <text x={6} y={ecgTop + 20} fontSize="8" fontWeight="700" fill="#059669">
+            <text x={6} y={ecgTop + 20} fontSize="8" fontWeight="700" fill="#059669" className="svg-halo-text">
               ECG
             </text>
-            <path d={ecgPath} fill="none" stroke="#059669" strokeWidth="1.9" strokeLinejoin="round" />
-
             <text x={xOf(0.03)} y={h - 6} fontSize="7.4" fontWeight="700" fill="#059669" textAnchor="middle">
               P
             </text>

@@ -250,34 +250,36 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <text x="146" y="45" fontSize="8" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="middle">
-          Sternum · APTM Landmarks
-        </text>
 
         {/* Radiation Pathways for specific murmurs */}
         {murmurId === 'aortic_stenosis' && (
-          <g>
-            <path d="M 116 66 Q 124 44 132 22" fill="none" stroke="#DC2626" strokeWidth="2.2" strokeDasharray="3 2" />
-            <text x="160" y="25" fontSize="8" fontWeight="800" fill="#DC2626">
-              → Carotids
-            </text>
-          </g>
+          <path d="M 116 66 Q 124 44 132 22" fill="none" stroke="#DC2626" strokeWidth="2.2" strokeDasharray="3 2" />
         )}
         {murmurId === 'mitral_regurgitation' && (
-          <g>
-            <path d="M 220 170 Q 246 155 252 128" fill="none" stroke="#DC2626" strokeWidth="2.2" strokeDasharray="3 2" />
-            <text x="234" y="120" fontSize="8" fontWeight="800" fill="#DC2626" textAnchor="middle">
-              → Axilla
-            </text>
-          </g>
+          <path d="M 220 170 Q 246 155 252 128" fill="none" stroke="#DC2626" strokeWidth="2.2" strokeDasharray="3 2" />
         )}
         {murmurId === 'pda' && (
-          <g>
-            <ellipse cx="182" cy="59" rx="18" ry="8" fill="rgba(220, 38, 38, 0.16)" stroke="#DC2626" strokeWidth="1.6" strokeDasharray="3 2" />
-            <text x="206" y="62" fontSize="7.8" fontWeight="800" fill="#DC2626">
-              Left Infraclavicular
-            </text>
-          </g>
+          <ellipse cx="182" cy="59" rx="18" ry="8" fill="rgba(220, 38, 38, 0.16)" stroke="#DC2626" strokeWidth="1.6" strokeDasharray="3 2" />
+        )}
+
+        {/* Top Layer Landmark & Radiation Text */}
+        <text x="146" y="45" fontSize="8" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="middle" className="svg-halo-text">
+          Sternum · APTM Landmarks
+        </text>
+        {murmurId === 'aortic_stenosis' && (
+          <text x="160" y="25" fontSize="8" fontWeight="800" fill="#DC2626" className="svg-halo-text">
+            → Carotids
+          </text>
+        )}
+        {murmurId === 'mitral_regurgitation' && (
+          <text x="234" y="120" fontSize="8" fontWeight="800" fill="#DC2626" textAnchor="middle" className="svg-halo-text">
+            → Axilla
+          </text>
+        )}
+        {murmurId === 'pda' && (
+          <text x="206" y="62" fontSize="7.8" fontWeight="800" fill="#DC2626" className="svg-halo-text">
+            Left Infraclavicular
+          </text>
         )}
 
         {/* 5 Auscultation Hotspots */}
@@ -400,15 +402,15 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
         return (
           <g>
             <line x1={clickX} y1={baseY - 36} x2={clickX} y2={baseY + 36} stroke="#D97706" strokeWidth="2.8" />
-            <text x={clickX} y={baseY - 40} fontSize="8" fontWeight="800" fill="#D97706" textAnchor="middle">
-              Click
-            </text>
             <polygon
               points={`${clickX + 3},${baseY - hBox * 0.55} ${s2x - 5},${baseY - hBox} ${s2x - 5},${baseY + hBox} ${clickX + 3},${baseY + hBox * 0.55}`}
               fill="rgba(217, 119, 6, 0.25)"
               stroke="#D97706"
               strokeWidth="1.5"
             />
+            <text x={clickX} y={baseY - 40} fontSize="8" fontWeight="800" fill="#D97706" textAnchor="middle" className="svg-halo-text">
+              Click
+            </text>
           </g>
         );
       }
@@ -427,15 +429,15 @@ export const HeartSoundsMurmursModule: React.FC<HeartSoundsMurmursModuleProps> =
         return (
           <g>
             <line x1={osX} y1={baseY - 32} x2={osX} y2={baseY + 32} stroke="#7C3AED" strokeWidth="2.6" />
-            <text x={osX} y={baseY - 36} fontSize="8" fontWeight="800" fill="#7C3AED" textAnchor="middle">
-              OS
-            </text>
             <polygon
               points={`${osX + 4},${baseY - hBox} ${s1bX - 38},${baseY - hBox * 0.45} ${s1bX - 10},${baseY - hBox * 0.85} ${s1bX - 10},${baseY + hBox * 0.85} ${s1bX - 38},${baseY + hBox * 0.45} ${osX + 4},${baseY + hBox}`}
               fill="rgba(124, 58, 237, 0.22)"
               stroke="#7C3AED"
               strokeWidth="1.5"
             />
+            <text x={osX} y={baseY - 36} fontSize="8" fontWeight="800" fill="#7C3AED" textAnchor="middle" className="svg-halo-text">
+              OS
+            </text>
           </g>
         );
       }

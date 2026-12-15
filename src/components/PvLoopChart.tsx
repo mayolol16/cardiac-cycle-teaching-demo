@@ -269,18 +269,11 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
       <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.4" />
       <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.4" />
 
-      {/* Analytical EDPVR & ESPVR Curves */}
+      {/* Analytical EDPVR & ESPVR Curves (paths first, labels rendered on top layer below) */}
       {!hideHints && (
         <>
           <path d={buildEdpvrPath()} fill="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.82" />
-          <text x={vToX(186)} y={pToY(evaluateEdpvrPressure(simulation.edpvr, 186)) - 5} fontSize="8" fontWeight="700" fill="#D97706" textAnchor="end">
-            EDPVR
-          </text>
-
           <path d={buildEspvrPath()} fill="none" stroke="#0D9488" strokeWidth="1.4" strokeDasharray="5 3" opacity="0.8" />
-          <text x={vToX(espvrLabelV)} y={Math.max(padT + 10, pToY(espvrLabelP) - 4)} fontSize="8" fontWeight="800" fill="#0D9488" textAnchor="start">
-            ESPVR (Ees {simulation.espvr.ees.toFixed(1)})
-          </text>
         </>
       )}
 
@@ -314,24 +307,17 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
         />
       ))}
 
-      {/* 4 Valve Corners */}
+      {/* 4 Valve Corner Dots */}
       {corners.map((c) => (
-        <g key={c.label}>
-          <circle cx={vToX(c.s.lvVolume)} cy={pToY(c.s.lvPressure)} r="3.4" fill="#0F172A" stroke="#FFFFFF" strokeWidth="1.1" />
-          {!hideHints && (
-            <text
-              x={c.x}
-              y={c.y}
-              fontSize="8.3"
-              fontWeight="800"
-              fill="var(--text, #0F172A)"
-              textAnchor={c.anchor}
-              fontFamily="JetBrains Mono, monospace"
-            >
-              {c.label}
-            </text>
-          )}
-        </g>
+        <circle
+          key={`dot-${c.label}`}
+          cx={vToX(c.s.lvVolume)}
+          cy={pToY(c.s.lvPressure)}
+          r="3.4"
+          fill="#0F172A"
+          stroke="#FFFFFF"
+          strokeWidth="1.1"
+        />
       ))}
 
       {/* Live Phase Dot */}
@@ -344,6 +330,49 @@ export const PvLoopChart: React.FC<PvLoopChartProps> = ({
           stroke="#FFFFFF"
           strokeWidth="2"
         />
+      )}
+
+      {/* Top Layer: Floating Curve & Corner Text Labels (never occluded by lines/loops) */}
+      {!hideHints && (
+        <>
+          <text
+            x={Math.min(padL + pw - 4, vToX(186))}
+            y={clampY(pToY(evaluateEdpvrPressure(simulation.edpvr, 186)) - 6)}
+            fontSize="8"
+            fontWeight="700"
+            fill="#D97706"
+            textAnchor="end"
+            className="svg-halo-text"
+          >
+            EDPVR
+          </text>
+          <text
+            x={clampX(vToX(espvrLabelV), 'start')}
+            y={clampY(pToY(espvrLabelP) - 5)}
+            fontSize="8"
+            fontWeight="800"
+            fill="#0D9488"
+            textAnchor="start"
+            className="svg-halo-text"
+          >
+            ESPVR (Ees {simulation.espvr.ees.toFixed(1)})
+          </text>
+          {corners.map((c) => (
+            <text
+              key={`lbl-${c.label}`}
+              x={c.x}
+              y={c.y}
+              fontSize="8.3"
+              fontWeight="800"
+              fill="var(--text, #0F172A)"
+              textAnchor={c.anchor}
+              fontFamily="JetBrains Mono, monospace"
+              className="svg-halo-text"
+            >
+              {c.label}
+            </text>
+          ))}
+        </>
       )}
 
       {/* C-A-P Directional Visual Frame Header Band (strictly above plot area) */}

@@ -11,6 +11,7 @@ interface CardiacActionPotentialLabProps {
   onSelectPerturbation?: (id: ApPerturbationId) => void;
   readOnly?: boolean;
   hideAnnotations?: boolean;
+  highlightPrinciple?: number | null;
 }
 
 const PERTURBATION_ORDER: ApPerturbationId[] = [
@@ -28,16 +29,17 @@ export const CardiacActionPotentialLab: React.FC<CardiacActionPotentialLabProps>
   onSelectPerturbation,
   readOnly = false,
   hideAnnotations = false,
+  highlightPrinciple = null,
 }) => {
   const vent = simulateVentricularAp(perturbation);
   const pace = simulatePacemakerAp(perturbation);
   const meta = AP_PERTURBATIONS[perturbation];
 
   const w = 315;
-  const h = 230;
+  const h = 238;
   const padL = 42;
   const padR = 14;
-  const padT = 22;
+  const padT = 34;
   const padB = 34;
   const pw = w - padL - padR;
   const ph = h - padT - padB;
@@ -137,26 +139,55 @@ export const CardiacActionPotentialLab: React.FC<CardiacActionPotentialLabProps>
               </g>
             ))}
 
-            {/* Shaded ERP Band */}
-            <rect
-              x={ventX(28)}
-              y={padT + 2}
-              width={Math.max(10, ventX(28 + vent.erpMs) - ventX(28))}
-              height={12}
-              rx={3}
-              fill="rgba(13, 148, 136, 0.16)"
-            />
-            <text
-              x={ventX(28 + vent.erpMs * 0.5)}
-              y={padT + 11}
-              fontSize="7.5"
-              fontWeight="700"
-              fill="#0D9488"
-              textAnchor="middle"
-              fontFamily="JetBrains Mono, monospace"
-            >
-              ERP ({vent.erpMs} ms)
-            </text>
+            {/* Principle Highlight Band (behind curves) */}
+            {highlightPrinciple === 0 && (
+              <rect
+                x={ventX(45)}
+                y={padT}
+                width={ventX(245) - ventX(45)}
+                height={ph}
+                rx={4}
+                fill="rgba(217, 119, 6, 0.14)"
+                stroke="rgba(217, 119, 6, 0.35)"
+                strokeDasharray="3 2"
+              />
+            )}
+            {highlightPrinciple === 1 && (
+              <rect
+                x={ventX(14)}
+                y={padT}
+                width={Math.max(18, ventX(52) - ventX(14))}
+                height={ph}
+                rx={4}
+                fill="rgba(37, 99, 235, 0.13)"
+                stroke="rgba(37, 99, 235, 0.35)"
+                strokeDasharray="3 2"
+              />
+            )}
+            {highlightPrinciple === 2 && (
+              <rect
+                x={ventX(65)}
+                y={padT}
+                width={ventX(220) - ventX(65)}
+                height={ph}
+                rx={4}
+                fill="rgba(13, 148, 136, 0.14)"
+                stroke="rgba(13, 148, 136, 0.35)"
+                strokeDasharray="3 2"
+              />
+            )}
+            {highlightPrinciple === 3 && (
+              <rect
+                x={ventX(220)}
+                y={padT}
+                width={ventX(350) - ventX(220)}
+                height={ph}
+                rx={4}
+                fill="rgba(124, 58, 237, 0.13)"
+                stroke="rgba(124, 58, 237, 0.35)"
+                strokeDasharray="3 2"
+              />
+            )}
 
             <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.3" />
             <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.3" />
@@ -177,27 +208,48 @@ export const CardiacActionPotentialLab: React.FC<CardiacActionPotentialLabProps>
             {/* Active Ventricular AP */}
             <path d={ventPath(vent.points)} fill="none" stroke="#2563EB" strokeWidth="2.6" />
 
-            {/* Phase Badges */}
-            <text x={ventX(24)} y={ventY(-35)} fontSize="8" fontWeight="800" fill="#2563EB" textAnchor="end">
+            {/* Top Layer: Shaded ERP Band & Phase Badges (always drawn above curves with halo) */}
+            <rect
+              x={ventX(28)}
+              y={17}
+              width={Math.max(46, ventX(28 + vent.erpMs) - ventX(28))}
+              height={13}
+              rx={3}
+              fill="rgba(13, 148, 136, 0.16)"
+            />
+            <text
+              x={ventX(28 + vent.erpMs * 0.5)}
+              y={26.5}
+              fontSize="7.4"
+              fontWeight="700"
+              fill="#0D9488"
+              textAnchor="middle"
+              fontFamily="JetBrains Mono, monospace"
+              className="svg-halo-text"
+            >
+              ERP ({vent.erpMs} ms)
+            </text>
+
+            <text x={ventX(22)} y={ventY(-35)} fontSize="7.8" fontWeight="800" fill="#2563EB" textAnchor="end" className="svg-halo-text">
               0 (Na⁺)
             </text>
-            <text x={ventX(45)} y={ventY(31)} fontSize="7.5" fontWeight="700" fill="#2563EB">
+            <text x={ventX(56)} y={ventY(24)} fontSize="7.5" fontWeight="700" fill="#2563EB" className="svg-halo-text">
               1 (I_to)
             </text>
-            <text x={ventX(140)} y={ventY(16)} fontSize="7.8" fontWeight="800" fill="#2563EB" textAnchor="middle">
+            <text x={ventX(148)} y={ventY(21)} fontSize="7.8" fontWeight="800" fill="#2563EB" textAnchor="middle" className="svg-halo-text">
               2 (Ca²⁺ in / K⁺ out)
             </text>
-            <text x={ventX(285)} y={ventY(-32)} fontSize="7.8" fontWeight="800" fill="#2563EB">
+            <text x={ventX(285)} y={ventY(-32)} fontSize="7.8" fontWeight="800" fill="#2563EB" className="svg-halo-text">
               3 (K⁺)
             </text>
-            <text x={ventX(365)} y={ventY(-90) - 5} fontSize="7.8" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="middle">
+            <text x={ventX(365)} y={ventY(-90) - 6} fontSize="7.6" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="middle" className="svg-halo-text">
               4 (Rest)
             </text>
-            <text x={ventX(155)} y={tensY(vent.peakTensionPct) - 5} fontSize="7.6" fontWeight="800" fill="#D97706" textAnchor="middle">
+            <text x={ventX(160)} y={tensY(vent.peakTensionPct) - 6} fontSize="7.6" fontWeight="800" fill="#D97706" textAnchor="middle" className="svg-halo-text">
               CICR Tension ({vent.peakTensionPct}%)
             </text>
 
-            <text x={padL + pw / 2} y={13} fontSize="9.6" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
+            <text x={padL + pw / 2} y={12} fontSize="9.6" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
               Ventricular Myocyte AP &amp; E-C Coupling
             </text>
             <text x={padL + pw / 2} y={h - 7} fontSize="9.2" fontWeight="700" fill="var(--text, #0F172A)" textAnchor="middle">
@@ -241,6 +293,31 @@ export const CardiacActionPotentialLab: React.FC<CardiacActionPotentialLabProps>
               </g>
             ))}
 
+            {highlightPrinciple === 1 && (
+              <rect
+                x={paceX(120)}
+                y={padT}
+                width={paceX(620) - paceX(120)}
+                height={ph}
+                rx={4}
+                fill="rgba(13, 148, 136, 0.14)"
+                stroke="rgba(13, 148, 136, 0.35)"
+                strokeDasharray="3 2"
+              />
+            )}
+            {highlightPrinciple === 3 && (
+              <rect
+                x={paceX(680)}
+                y={padT}
+                width={paceX(960) - paceX(680)}
+                height={ph}
+                rx={4}
+                fill="rgba(124, 58, 237, 0.13)"
+                stroke="rgba(124, 58, 237, 0.35)"
+                strokeDasharray="3 2"
+              />
+            )}
+
             <line x1={padL} y1={padT} x2={padL} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.3" />
             <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.3" />
 
@@ -256,17 +333,17 @@ export const CardiacActionPotentialLab: React.FC<CardiacActionPotentialLabProps>
 
             <path d={pacePath(pace.points)} fill="none" stroke="#0D9488" strokeWidth="2.6" />
 
-            <text x={padL + pw - 4} y={paceY(-40) - 4} fontSize="7.6" fontWeight="700" fill="#DC2626" textAnchor="end">
+            <text x={padL + pw - 4} y={paceY(-40) - 5} fontSize="7.6" fontWeight="700" fill="#DC2626" textAnchor="end" className="svg-halo-text">
               Threshold (−40 mV)
             </text>
-            <text x={paceX(260)} y={paceY(-52) + 12} fontSize="7.8" fontWeight="800" fill="#0D9488">
+            <text x={paceX(260)} y={paceY(-52) + 14} fontSize="7.8" fontWeight="800" fill="#0D9488" className="svg-halo-text">
               4 (I_f Funny Na⁺)
             </text>
-            <text x={paceX(560)} y={paceY(8)} fontSize="7.8" fontWeight="800" fill="#0D9488">
+            <text x={paceX(560)} y={paceY(10)} fontSize="7.8" fontWeight="800" fill="#0D9488" className="svg-halo-text">
               0 (L-Ca²⁺) · 3 (K⁺)
             </text>
 
-            <text x={padL + pw / 2} y={13} fontSize="9.6" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
+            <text x={padL + pw / 2} y={12} fontSize="9.6" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
               SA Node Pacemaker AP ({pace.hrBpm} bpm)
             </text>
             <text x={padL + pw / 2} y={h - 7} fontSize="9.2" fontWeight="700" fill="var(--text, #0F172A)" textAnchor="middle">

@@ -139,38 +139,6 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
         <path d={toPath(curves.normal)} fill="none" stroke="#2563EB" strokeWidth="2.6" />
         <path d={toPath(curves.hfref)} fill="none" stroke="#D97706" strokeWidth="2.1" strokeDasharray="4 3" />
 
-        {/* Well-separated curve labels */}
-        <text
-          x={edvToX(symMid.edvMl) - 6}
-          y={svToY(symMid.svMl) - 8}
-          fontSize="8.3"
-          fontWeight="700"
-          fill="#0D9488"
-          textAnchor="end"
-        >
-          ↑ Inotropy
-        </text>
-        <text
-          x={edvToX(Math.min(186, normEnd.edvMl))}
-          y={svToY(normEnd.svMl) - 7}
-          fontSize="8.3"
-          fontWeight="700"
-          fill="#2563EB"
-          textAnchor="end"
-        >
-          Normal
-        </text>
-        <text
-          x={edvToX(Math.min(186, hfEnd.edvMl))}
-          y={svToY(hfEnd.svMl) + 12}
-          fontSize="8.3"
-          fontWeight="700"
-          fill="#D97706"
-          textAnchor="end"
-        >
-          Heart Failure
-        </text>
-
         {/* Normal Resting Dot */}
         {normalBaseline && (
           <circle
@@ -187,6 +155,41 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
         <line x1={dotX} y1={dotY} x2={dotX} y2={padT + ph} stroke="#DC2626" strokeWidth="1.1" strokeDasharray="3 3" opacity="0.65" />
         <line x1={padL} y1={dotY} x2={dotX} y2={dotY} stroke="#DC2626" strokeWidth="1.1" strokeDasharray="3 3" opacity="0.65" />
         <circle cx={dotX} cy={dotY} r="6.5" fill="#DC2626" stroke="#FFFFFF" strokeWidth="2" />
+
+        {/* Top Layer: Floating Curve & Dot Labels (never hidden under curves/lines) */}
+        <text
+          x={edvToX(symMid.edvMl) - 6}
+          y={svToY(symMid.svMl) - 8}
+          fontSize="8.3"
+          fontWeight="700"
+          fill="#0D9488"
+          textAnchor="end"
+          className="svg-halo-text"
+        >
+          ↑ Inotropy
+        </text>
+        <text
+          x={edvToX(Math.min(186, normEnd.edvMl))}
+          y={svToY(normEnd.svMl) - 7}
+          fontSize="8.3"
+          fontWeight="700"
+          fill="#2563EB"
+          textAnchor="end"
+          className="svg-halo-text"
+        >
+          Normal
+        </text>
+        <text
+          x={edvToX(Math.min(186, hfEnd.edvMl))}
+          y={svToY(hfEnd.svMl) + 12}
+          fontSize="8.3"
+          fontWeight="700"
+          fill="#D97706"
+          textAnchor="end"
+          className="svg-halo-text"
+        >
+          Heart Failure
+        </text>
         <text
           x={tagX}
           y={tagY}
@@ -195,6 +198,7 @@ export const FrankStarlingChart: React.FC<FrankStarlingChartProps> = ({
           fill="#DC2626"
           textAnchor="middle"
           fontFamily="JetBrains Mono, monospace"
+          className="svg-halo-text"
         >
           ({edvMl}, {svMl})
         </text>

@@ -175,10 +175,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'Which pressure rule closes the Mitral Valve (producing S1) at End-Diastolic Volume?',
       choices: [
-        'LV pressure rises above LA pressure as depolarization triggers systole',
-        'Aortic pressure rises above LV pressure at the end of ejection',
-        'LA pressure rises above LV pressure right after Ventricular Relaxation',
-        'RA pressure exceeds Pulmonary Artery pressure during diastasis',
+        'Left ventricular pressure rises above left atrial pressure',
+        'Aortic pressure climbs above left ventricular pressure early',
+        'Left atrial pressure exceeds ventricular pressure in relaxation',
+        'Right atrial pressure rises past pulmonary arterial pressure',
       ],
       correctIndex: 0,
       explanation: 'Valves are strictly passive one-way flaps driven by pressure gradients: when LV > LA, mitral leaflets snap shut (S1).',
@@ -217,10 +217,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'Because the LV struggles against fixed outflow resistance across a tight aortic valve, how does its PV loop reshape?',
       choices: [
-        'Loop shoots TALLER (high LV peak) and NARROWER (higher ESV, smaller SV) with a huge LV-to-Aorta pressure gap',
-        'Loop becomes wide and short with loss of vertical isovolumetric relaxation',
-        'Aortic pressure spikes above 180 mmHg while LV peak drops below 90 mmHg',
-        'Left atrial pressure generates giant systolic v-waves above 45 mmHg',
+        'Loop grows taller with a larger end-systolic volume and narrower width',
+        'Loop becomes wider and shorter while losing its isovolumetric corners',
+        'Aortic peak pressure exceeds ventricular peak with low valve gradient',
+        'Left atrial tracing generates prominent systolic giant v-wave spikes',
       ],
       correctIndex: 0,
       explanation: 'Valvular outflow obstruction acts like extreme internal afterload: peak LV pressure skyrockets far above aortic pressure while systole stops early along ESPVR (↑ESV, ↓SV).',
@@ -259,10 +259,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'If blood immediately leaks out of the LV into the LA as soon as systole starts, what happens to vertical Isovolumetric Contraction (IVC) and LA pressure?',
       choices: [
-        'True IVC vanishes (LV volume drops immediately as pressure rises), ESV shrinks low, and LA surges with a giant systolic v-wave',
-        'IVC stretches vertically to 190 mmHg before any volume leaves the LV',
-        'Aortic diastolic pressure plunges to 40 mmHg while LA pressure falls flat',
-        'LV End-Diastolic Volume shrinks to 85 mL because no blood enters the atrium',
+        'Isovolumetric contraction tilts inward and a giant atrial v-wave appears',
+        'Isovolumetric contraction lengthens upward to reach higher peak pressure',
+        'Aortic diastolic pressure drops steeply while atrial traces flatten out',
+        'End-diastolic volume shrinks smaller while ventricular emptying decreases',
       ],
       correctIndex: 0,
       explanation: 'Because blood exits backward into the LA during contraction, LV volume cannot stay constant (IVC tilts inward!), total LV stroke volume empties down to a small ESV, and the LA gets blasted by a huge systolic v-wave.',
@@ -301,10 +301,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'When aortic blood leaks continuously backward into the LV right after S2, which two signature signs appear on the PV loop and Wiggers pressure curves?',
       choices: [
-        'True Isovolumetric Relaxation disappears (LV volume climbs while relaxing) and Pulse Pressure becomes WIDE (high SBP, plunging DBP)',
-        'True Isovolumetric Contraction disappears while Pulse Pressure becomes razor narrow',
-        'LV EDV shrinks to 85 mL and aortic diastolic pressure stays pinned above 100 mmHg',
-        'LA pressure towers above 30 mmHg throughout diastole with a tall peak a-wave',
+        'Isovolumetric relaxation disappears while pulse pressure widens markedly',
+        'Isovolumetric contraction disappears while pulse pressure narrows steeply',
+        'End-diastolic volume shrinks small while diastolic aortic pressure rises',
+        'Left atrial pressure stays low while systolic emptying slows way down',
       ],
       correctIndex: 0,
       explanation: 'Backflow from the aorta prevents constant-volume relaxation (tilted left IVR wall!), swells LV EDV enormously (ECCENTRIC hypertrophy), and drains aortic DBP down while huge SV boosts SBP → Bounding Water-Hammer pulses!',
@@ -343,10 +343,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'What paradoxical split occurs between Left Atrial Pressure and LV End-Diastolic Volume (EDV) in Mitral Stenosis?',
       choices: [
-        'LA pressure climbs severely high (causing pulmonary congestion) while LV EDV is SMALL (shifted-left PV loop)',
-        'LV EDV dilates past 160 mL while LA pressure stays flat at 4 mmHg',
-        'Aortic peak pressure climbs to 190 mmHg while SV doubles',
-        'True Isovolumetric Contraction disappears as blood leaks back into the RA',
+        'Left atrial pressure rises high while left ventricular volume stays small',
+        'Left ventricular volume dilates large while left atrial pressure drops low',
+        'Aortic peak pressure climbs markedly while stroke volume width expands',
+        'Isovolumetric contraction vanishes as blood leaks backward each systole',
       ],
       correctIndex: 0,
       explanation: 'Mitral obstruction traps blood BEHIND the valve (LA pressure↑↑ → dyspnea, Afib risk) and starves preload INTO the LV (EDV↓, small shifted-left PV loop)!',
@@ -385,10 +385,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'Because weak contractility flattens ESPVR and prevents complete emptying, how does the ventricle settle chronically on the PV Loop?',
       choices: [
-        'Huge ↑ESV and dilated ↑EDV (Eccentric shift RIGHT) with reduced SV width and Ejection Fraction (<45%)',
-        'Steep upward shift of EDPVR keeping EDV tiny and Ejection Fraction > 65%',
-        'Shifted leftward tiny loop with normal contractility and high LA opening snap',
-        'Sky-high systolic LV pressure reaching 185 mmHg with tiny ESV (~25 mL)',
+        'Elevated end-systolic volume shifts the loop right with a low ejection',
+        'Steep diastolic stiffness keeps end-diastolic volume small and raises EF',
+        'Leftward shift shrinks ventricular volume while raising ejection fraction',
+        'Hyperdynamic contractility drives peak systolic pressure to high levels',
       ],
       correctIndex: 0,
       explanation: 'Weak contractility leaves much more blood behind (ESV↑↑). Chronic RAAS fluid retention adds preload on top, dilating EDV far rightward — producing low EF and an S3 gallop!',
@@ -427,10 +427,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'If the LV is super stiff in diastole (steep EDPVR) yet squeezes normally in systole, how does its PV Loop look?',
       choices: [
-        'Bottom filling border climbs STEEPLY UPWARD (high LVEDP at normal/small EDV) while EF stays Preserved (≥55%)',
-        'Entire loop slides far rightward to EDV 170 mL with EF dropping below 30%',
-        'Bottom filling border stays completely flat near 2 mmHg pressure up to 160 mL',
-        'Both vertical isovolumetric walls lean sideways due to valve regurgitation',
+        'Diastolic filling pressure climbs steeply while ejection stays preserved',
+        'Ventricular cavity dilates far rightward while systolic ejection plunges',
+        'Diastolic filling stays flat near zero pressure across large volumes',
+        'Vertical isovolumetric walls lean sideways from severe backward leak',
       ],
       correctIndex: 0,
       explanation: 'Stiff muscle makes EDPVR curve shoot steeply upward — so even modest filling spikes LV End-Diastolic Pressure (>18 mmHg) and forces a booming atrial kick (S4), while normal ESPVR preserves EF!',
@@ -469,10 +469,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'When only Preload increases (with unchanged afterload and contractility), which corner of the PV loop moves and why?',
       choices: [
-        'Bottom-Right EDV moves RIGHT along EDPVR while Top-Left ESV stays nearly fixed → wider loop (↑SV)',
-        'Top-Left ESV moves sharply left while EDV stays constant',
-        'Top-Left ESV shifts far up and right to 180 mmHg, shrinking SV',
-        'The entire loop translates upward on a steeper EDPVR curve with smaller EDV',
+        'End-diastolic volume shifts rightward while end-systolic stays fixed',
+        'End-systolic volume shifts leftward while end-diastolic stays fixed',
+        'End-systolic volume climbs rightward while peak pressure doubles high',
+        'Ventricular stiffness jumps upward to shrink filling width sharply',
       ],
       correctIndex: 0,
       explanation: 'Pure preload stretches diastolic EDV rightward; since afterload (aortic pressure) and ESPVR haven’t changed, ejection stops at the same ESV, directly widening Stroke Volume!',
@@ -511,10 +511,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'When systemic TPR rises acutely (High Afterload), what is the immediate shift in PV Loop height vs. width?',
       choices: [
-        'Loop grows TALLER (higher peak systolic pressure) and NARROWER (ejection ends earlier along ESPVR → ↑ESV, ↓SV)',
-        'Loop grows SHORTER and WIDER rightward (↓ESV, ↑SV)',
-        'Loop shrinks downward and leftward with diastolic mitral gradient',
-        'True Isovolumetric Contraction disappears as aortic valve leaks',
+        'Loop grows taller vertically and narrower horizontally with higher ESV',
+        'Loop grows shorter vertically and wider rightward with lower residual',
+        'Loop shifts far leftward vertically with reduced peak ventricular flow',
+        'Vertical isovolumetric walls vanish completely from early valve leak',
       ],
       correctIndex: 0,
       explanation: 'Higher aortic pressure raises the vertical roof of ejection and intersects the fixed ESPVR line at a larger ESV, trading width (SV↓) for pressure height!',
@@ -553,10 +553,10 @@ export const CYCLE_CONDITION_CATALOG: Record<CycleConditionId, CycleConditionMet
     figureItOut: {
       question: 'How does steepening the ESPVR slope (+Contractility) shift the left border of the PV Loop and Ejection Fraction?',
       choices: [
-        'Top-Left ESV shifts markedly LEFT (↓ESV) → wider SV & much higher EF (>68%) + steeper dP/dt',
-        'Bottom-Right EDV shifts right while ESV climbs past 85 mL',
-        'Aortic diastolic pressure plunges to 40 mmHg with loss of IVR',
-        'EDPVR shifts steeply upward, raising LVEDP above 25 mmHg',
+        'End-systolic volume shifts leftward to widen stroke volume and boost EF',
+        'End-diastolic volume shifts rightward while systolic emptying worsens',
+        'Aortic diastolic pressure plunges low with early regurgitation into LV',
+        'Diastolic compliance falls sharply to elevate end-diastolic pressures',
       ],
       correctIndex: 0,
       explanation: 'A steeper ESPVR lets the ventricle contract past its normal resting endpoint to a much smaller ESV (~30–35 mL), boosting Stroke Volume, Pulse Pressure, and Ejection Fraction!',

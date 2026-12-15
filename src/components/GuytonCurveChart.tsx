@@ -252,17 +252,6 @@ export const GuytonCurveChart: React.FC<GuytonCurveChartProps> = ({
               <path d={toPath(sim.vrPoints)} fill="none" stroke="#0D9488" strokeWidth="2.7" />
 
               <circle cx={xOf(sim.scenario.pMsf)} cy={yOf(0)} r="4" fill="#0D9488" stroke="#FFFFFF" strokeWidth="1.4" />
-              <text
-                x={xOf(sim.scenario.pMsf)}
-                y={yOf(0) - 8}
-                fontSize="8.5"
-                fontWeight="800"
-                fill="#0D9488"
-                textAnchor="middle"
-                fontFamily="JetBrains Mono, monospace"
-              >
-                P_msf {sim.scenario.pMsf}
-              </text>
 
               <line
                 x1={xOf(sim.eqPraMmHg)}
@@ -285,6 +274,20 @@ export const GuytonCurveChart: React.FC<GuytonCurveChartProps> = ({
                 opacity="0.7"
               />
               <circle cx={xOf(sim.eqPraMmHg)} cy={yOf(sim.eqCoLMin)} r="6.8" fill="#DC2626" stroke="#FFFFFF" strokeWidth="2" />
+
+              {/* Top Layer: Floating Curve & Equilibrium Labels */}
+              <text
+                x={xOf(sim.scenario.pMsf)}
+                y={yOf(0) - 8}
+                fontSize="8.5"
+                fontWeight="800"
+                fill="#0D9488"
+                textAnchor="middle"
+                fontFamily="JetBrains Mono, monospace"
+                className="svg-halo-text"
+              >
+                P_msf {sim.scenario.pMsf}
+              </text>
               <text
                 x={Math.min(padL + pw - 50, Math.max(padL + 50, xOf(sim.eqPraMmHg) + 12))}
                 y={Math.max(padT + 14, yOf(sim.eqCoLMin) - 10)}
@@ -292,14 +295,29 @@ export const GuytonCurveChart: React.FC<GuytonCurveChartProps> = ({
                 fontWeight="800"
                 fill="#DC2626"
                 fontFamily="JetBrains Mono, monospace"
+                className="svg-halo-text"
               >
                 CO {sim.eqCoLMin} · P_RA {sim.eqPraMmHg}
               </text>
-
-              <text x={padL + pw - 6} y={yOf(sim.coPoints[sim.coPoints.length - 1].flow) - 6} fontSize="8.5" fontWeight="800" fill="#2563EB" textAnchor="end">
+              <text
+                x={padL + pw - 6}
+                y={Math.max(padT + 12, yOf(sim.coPoints[sim.coPoints.length - 1].flow) - 6)}
+                fontSize="8.5"
+                fontWeight="800"
+                fill="#2563EB"
+                textAnchor="end"
+                className="svg-halo-text"
+              >
                 Cardiac Output (CO)
               </text>
-              <text x={xOf(-1.6)} y={yOf(Math.min(flowMax - 0.8, sim.vrPoints[0].flow)) - 6} fontSize="8.5" fontWeight="800" fill="#0D9488">
+              <text
+                x={xOf(-1.6)}
+                y={Math.max(padT + 12, yOf(Math.min(flowMax - 0.8, sim.vrPoints[0].flow)) - 6)}
+                fontSize="8.5"
+                fontWeight="800"
+                fill="#0D9488"
+                className="svg-halo-text"
+              >
                 Venous Return (VR)
               </text>
 
@@ -603,39 +621,7 @@ export const GuytonCurveChart: React.FC<GuytonCurveChartProps> = ({
                     strokeDasharray={prog.stage === 'predict_effect' ? undefined : '4 3'}
                   />
                   {prog.stage === 'predict_effect' && (
-                    <>
-                      <circle cx={xOf(baseline.params.pMsf)} cy={yOf(0)} r="4" fill="#0D9488" stroke="#FFFFFF" strokeWidth="1.4" />
-                      <text
-                        x={xOf(baseline.params.pMsf)}
-                        y={yOf(0) - 8}
-                        fontSize="8.5"
-                        fontWeight="800"
-                        fill="#0D9488"
-                        textAnchor="middle"
-                        fontFamily="JetBrains Mono, monospace"
-                      >
-                        P_msf 7.0
-                      </text>
-                      <text
-                        x={padL + pw - 6}
-                        y={yOf(baseline.coPoints[baseline.coPoints.length - 1].flow) - 6}
-                        fontSize="8.3"
-                        fontWeight="800"
-                        fill="#2563EB"
-                        textAnchor="end"
-                      >
-                        CO Curve (A)
-                      </text>
-                      <text
-                        x={xOf(-1.6)}
-                        y={yOf(Math.min(flowMax - 0.8, baseline.vrPoints[0].flow)) - 6}
-                        fontSize="8.3"
-                        fontWeight="800"
-                        fill="#0D9488"
-                      >
-                        VR Curve (A)
-                      </text>
-                    </>
+                    <circle cx={xOf(baseline.params.pMsf)} cy={yOf(0)} r="4" fill="#0D9488" stroke="#FFFFFF" strokeWidth="1.4" />
                   )}
                 </>
               )}
@@ -658,39 +644,7 @@ export const GuytonCurveChart: React.FC<GuytonCurveChartProps> = ({
                     strokeDasharray={prog.stage === 'complete' && viewFilter === 'all' ? '5 3' : undefined}
                   />
                   {prog.stage === 'predict_comp' && (
-                    <>
-                      <circle cx={xOf(effect.params.pMsf)} cy={yOf(0)} r="4" fill="#D97706" stroke="#FFFFFF" strokeWidth="1.4" />
-                      <text
-                        x={xOf(effect.params.pMsf)}
-                        y={yOf(0) - 8}
-                        fontSize="8.3"
-                        fontWeight="800"
-                        fill="#D97706"
-                        textAnchor="middle"
-                        fontFamily="JetBrains Mono, monospace"
-                      >
-                        P_msf {effect.params.pMsf}
-                      </text>
-                      <text
-                        x={padL + pw - 6}
-                        y={yOf(effect.coPoints[effect.coPoints.length - 1].flow) - 6}
-                        fontSize="8.3"
-                        fontWeight="800"
-                        fill="#2563EB"
-                        textAnchor="end"
-                      >
-                        CO (B)
-                      </text>
-                      <text
-                        x={xOf(-1.6)}
-                        y={yOf(Math.min(flowMax - 0.8, effect.vrPoints[0].flow)) - 6}
-                        fontSize="8.3"
-                        fontWeight="800"
-                        fill="#D97706"
-                      >
-                        VR (B)
-                      </text>
-                    </>
+                    <circle cx={xOf(effect.params.pMsf)} cy={yOf(0)} r="4" fill="#D97706" stroke="#FFFFFF" strokeWidth="1.4" />
                   )}
                 </>
               )}
@@ -701,36 +655,6 @@ export const GuytonCurveChart: React.FC<GuytonCurveChartProps> = ({
                   <path d={toPath(compensated.coPoints)} fill="none" stroke="#2563EB" strokeWidth="2.8" />
                   <path d={toPath(compensated.vrPoints)} fill="none" stroke="#0D9488" strokeWidth="2.8" />
                   <circle cx={xOf(compensated.params.pMsf)} cy={yOf(0)} r="4" fill="#0D9488" stroke="#FFFFFF" strokeWidth="1.4" />
-                  <text
-                    x={xOf(compensated.params.pMsf)}
-                    y={yOf(0) - 8}
-                    fontSize="8.3"
-                    fontWeight="800"
-                    fill="#0D9488"
-                    textAnchor="middle"
-                    fontFamily="JetBrains Mono, monospace"
-                  >
-                    P_msf {compensated.params.pMsf}
-                  </text>
-                  <text
-                    x={padL + pw - 6}
-                    y={yOf(compensated.coPoints[compensated.coPoints.length - 1].flow) - 6}
-                    fontSize="8.3"
-                    fontWeight="800"
-                    fill="#2563EB"
-                    textAnchor="end"
-                  >
-                    CO (C)
-                  </text>
-                  <text
-                    x={xOf(-1.6)}
-                    y={yOf(Math.min(flowMax - 0.8, compensated.vrPoints[0].flow)) - 6}
-                    fontSize="8.3"
-                    fontWeight="800"
-                    fill="#0D9488"
-                  >
-                    VR (C)
-                  </text>
                 </>
               )}
 
@@ -782,6 +706,119 @@ export const GuytonCurveChart: React.FC<GuytonCurveChartProps> = ({
                     C
                   </text>
                 </g>
+              )}
+
+              {/* Top Layer: Curve & P_msf Labels (never occluded by lines/vectors/dots) */}
+              {showA && prog.stage === 'predict_effect' && (
+                <>
+                  <text
+                    x={xOf(baseline.params.pMsf)}
+                    y={yOf(0) - 8}
+                    fontSize="8.5"
+                    fontWeight="800"
+                    fill="#0D9488"
+                    textAnchor="middle"
+                    fontFamily="JetBrains Mono, monospace"
+                    className="svg-halo-text"
+                  >
+                    P_msf 7.0
+                  </text>
+                  <text
+                    x={padL + pw - 6}
+                    y={Math.max(padT + 12, yOf(baseline.coPoints[baseline.coPoints.length - 1].flow) - 6)}
+                    fontSize="8.3"
+                    fontWeight="800"
+                    fill="#2563EB"
+                    textAnchor="end"
+                    className="svg-halo-text"
+                  >
+                    CO Curve (A)
+                  </text>
+                  <text
+                    x={xOf(-1.6)}
+                    y={Math.max(padT + 12, yOf(Math.min(flowMax - 0.8, baseline.vrPoints[0].flow)) - 6)}
+                    fontSize="8.3"
+                    fontWeight="800"
+                    fill="#0D9488"
+                    className="svg-halo-text"
+                  >
+                    VR Curve (A)
+                  </text>
+                </>
+              )}
+              {showB && prog.stage === 'predict_comp' && (
+                <>
+                  <text
+                    x={xOf(effect.params.pMsf)}
+                    y={yOf(0) - 8}
+                    fontSize="8.3"
+                    fontWeight="800"
+                    fill="#D97706"
+                    textAnchor="middle"
+                    fontFamily="JetBrains Mono, monospace"
+                    className="svg-halo-text"
+                  >
+                    P_msf {effect.params.pMsf}
+                  </text>
+                  <text
+                    x={padL + pw - 6}
+                    y={Math.max(padT + 12, yOf(effect.coPoints[effect.coPoints.length - 1].flow) - 6)}
+                    fontSize="8.3"
+                    fontWeight="800"
+                    fill="#2563EB"
+                    textAnchor="end"
+                    className="svg-halo-text"
+                  >
+                    CO (B)
+                  </text>
+                  <text
+                    x={xOf(-1.6)}
+                    y={Math.max(padT + 12, yOf(Math.min(flowMax - 0.8, effect.vrPoints[0].flow)) - 6)}
+                    fontSize="8.3"
+                    fontWeight="800"
+                    fill="#D97706"
+                    className="svg-halo-text"
+                  >
+                    VR (B)
+                  </text>
+                </>
+              )}
+              {showC && (
+                <>
+                  <text
+                    x={xOf(compensated.params.pMsf)}
+                    y={yOf(0) - 8}
+                    fontSize="8.3"
+                    fontWeight="800"
+                    fill="#0D9488"
+                    textAnchor="middle"
+                    fontFamily="JetBrains Mono, monospace"
+                    className="svg-halo-text"
+                  >
+                    P_msf {compensated.params.pMsf}
+                  </text>
+                  <text
+                    x={padL + pw - 6}
+                    y={Math.max(padT + 12, yOf(compensated.coPoints[compensated.coPoints.length - 1].flow) - 6)}
+                    fontSize="8.3"
+                    fontWeight="800"
+                    fill="#2563EB"
+                    textAnchor="end"
+                    className="svg-halo-text"
+                  >
+                    CO (C)
+                  </text>
+                  <text
+                    x={xOf(-1.6)}
+                    y={Math.max(padT + 12, yOf(Math.min(flowMax - 0.8, compensated.vrPoints[0].flow)) - 6)}
+                    fontSize="8.3"
+                    fontWeight="800"
+                    fill="#0D9488"
+                    className="svg-halo-text"
+                  >
+                    VR (C)
+                  </text>
+                </>
               )}
 
               <text x={padL + pw / 2} y={14} fontSize="9.8" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">

@@ -23,9 +23,9 @@ export const BloodFlowMechanismsLab: React.FC<BloodFlowMechanismsLabProps> = ({
   // Vessel Cross-Section SVG
   const renderVesselSvg = () => {
     const w = 340;
-    const h = 158;
-    const centerY = 78;
-    const halfWall = Math.max(8, Math.min(54, 24 * po.radiusRatio));
+    const h = 172;
+    const centerY = 94;
+    const halfWall = Math.max(8, Math.min(44, 22 * po.radiusRatio));
     const clampedFlowArrow = Math.max(12, Math.min(92, po.flowRatio * 48));
 
     return (
@@ -37,10 +37,6 @@ export const BloodFlowMechanismsLab: React.FC<BloodFlowMechanismsLabProps> = ({
         role="img"
         aria-label="Live Poiseuille laminar blood vessel lumen simulator"
       >
-        <text x={w / 2} y={14} fontSize="9.2" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
-          Poiseuille Vessel Simulator: Q = ΔP · π · r⁴ / (8 · η · L)
-        </text>
-
         {/* Smooth Muscle / Vessel Outer Wall */}
         <rect x={24} y={centerY - halfWall - 9} width={292} height={(halfWall + 9) * 2} rx={8} fill="rgba(148, 163, 184, 0.25)" stroke="var(--text-muted, #64748B)" strokeWidth="1.5" />
         {/* Inner Perfused Blood Lumen */}
@@ -71,10 +67,14 @@ export const BloodFlowMechanismsLab: React.FC<BloodFlowMechanismsLabProps> = ({
           );
         })}
 
-        <text x={28} y={centerY - halfWall - 13} fontSize="8" fontWeight="700" fill="var(--text-muted, #64748B)">
+        {/* Top Layer Text Readouts (fixed clear band above max radius outer wall) */}
+        <text x={w / 2} y={14} fontSize="9.2" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
+          Poiseuille Vessel Simulator: Q = ΔP · π · r⁴ / (8 · η · L)
+        </text>
+        <text x={28} y={31} fontSize="8" fontWeight="700" fill="var(--text-muted, #64748B)" className="svg-halo-text">
           Radius r = {po.radiusRatio.toFixed(2)}× (r⁴ = {Math.pow(po.radiusRatio, 4).toFixed(2)}×)
         </text>
-        <text x={312} y={centerY - halfWall - 13} fontSize="8" fontWeight="800" fill="#0D9488" textAnchor="end">
+        <text x={312} y={31} fontSize="8" fontWeight="800" fill="#0D9488" textAnchor="end" className="svg-halo-text">
           Resistance R = {po.resistanceRatio >= 10 ? po.resistanceRatio.toFixed(1) : po.resistanceRatio.toFixed(2)}×
         </text>
         <text x={w / 2} y={h - 6} fontSize="8.3" fontWeight="700" fill="var(--text, #0F172A)" textAnchor="middle">
@@ -148,6 +148,14 @@ export const BloodFlowMechanismsLab: React.FC<BloodFlowMechanismsLabProps> = ({
           const x = padL + i * xStep;
           const y = getY(seg);
           const color = treeTab === 'pressure' ? '#DC2626' : treeTab === 'area_velocity' ? '#2563EB' : '#7C3AED';
+          return <circle key={`pt-${seg.id}`} cx={x} cy={y} r="4" fill={color} stroke="#FFFFFF" strokeWidth="1.2" />;
+        })}
+
+        {/* Top Layer Labels */}
+        {VASCULAR_BED_PROFILES.map((seg, i) => {
+          const x = padL + i * xStep;
+          const y = getY(seg);
+          const color = treeTab === 'pressure' ? '#DC2626' : treeTab === 'area_velocity' ? '#2563EB' : '#7C3AED';
           const valLabel =
             treeTab === 'pressure'
               ? `${seg.meanPressureMmHg}`
@@ -155,9 +163,8 @@ export const BloodFlowMechanismsLab: React.FC<BloodFlowMechanismsLabProps> = ({
                 ? `${seg.velocityCmS}`
                 : `${seg.volumeSharePct}%`;
           return (
-            <g key={seg.id}>
-              <circle cx={x} cy={y} r="4" fill={color} stroke="#FFFFFF" strokeWidth="1.2" />
-              <text x={x} y={Math.max(padT + 9, y - 6)} fontSize="7.6" fontWeight="800" fill={color} textAnchor="middle">
+            <g key={`lbl-${seg.id}`}>
+              <text x={x} y={Math.max(padT + 10, y - 6)} fontSize="7.6" fontWeight="800" fill={color} textAnchor="middle" className="svg-halo-text">
                 {valLabel}
               </text>
               <text x={x} y={padT + ph + 13} fontSize="7.5" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="middle">
@@ -168,7 +175,7 @@ export const BloodFlowMechanismsLab: React.FC<BloodFlowMechanismsLabProps> = ({
         })}
 
         {treeTab === 'area_velocity' && (
-          <text x={padL + 6} y={padT + 10} fontSize="7.4" fontWeight="700" fill="#0D9488">
+          <text x={padL + pw - 4} y={padT + 10} fontSize="7.4" fontWeight="700" fill="#0D9488" textAnchor="end" className="svg-halo-text">
             --- Total Area Peaks at Capillaries (4,500 cm²)
           </text>
         )}

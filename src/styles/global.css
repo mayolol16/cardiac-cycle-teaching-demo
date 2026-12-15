@@ -2933,6 +2933,22 @@ svg.unit-circle-svg {
   width: 100%;
 }
 
+  .svg-halo-text {
+  paint-order: stroke fill;
+  stroke: var(--surface-subtle, #f1f5f9);
+  stroke-width: 3.6px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.svg-halo-text-dark {
+  paint-order: stroke fill;
+  stroke: rgba(15, 23, 42, 0.78);
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 .pv-loop-svg {
   display: block;
   width: 100%;
@@ -3639,25 +3655,6 @@ svg.unit-circle-svg {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 10px;
-}
-
-.primer-btn {
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
-}
-
-.primer-btn:hover {
-  border-color: var(--accent-blue);
-}
-
-.primer-btn.is-focused {
-  border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
-}
-
-.primer-btn > strong {
-  display: block;
 }
 
 .organ-pills-grid {

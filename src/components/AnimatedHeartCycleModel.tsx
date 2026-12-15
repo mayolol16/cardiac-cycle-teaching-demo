@@ -135,16 +135,10 @@ export const AnimatedHeartCycleModel: React.FC<AnimatedHeartCycleModelProps> = (
         {/* Background Inferior Vena Cava & Superior Vena Cava */}
         <path d="M 88 22 L 88 100 L 106 100 L 106 22 Z" fill="url(#cc-vein-grad)" opacity="0.92" />
         <path d="M 88 22 C 91 26, 103 26, 106 22" fill="none" stroke="#93C5FD" strokeWidth="1.2" opacity="0.7" />
-        <text x="64" y="34" fontSize="8" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="end">
-          SVC
-        </text>
         <line x1="67" y1="31" x2="87" y2="31" stroke="var(--text-muted, #64748B)" strokeWidth="0.9" opacity="0.7" />
 
         {/* Left & Right Pulmonary Veins entering LA */}
         <path d="M 244 82 L 268 74 M 244 98 L 270 96" stroke="#DC2626" strokeWidth="6.5" strokeLinecap="round" opacity="0.88" />
-        <text x="275" y="77" fontSize="7.5" fontWeight="700" fill="var(--text-muted, #64748B)">
-          Pulm. Veins
-        </text>
 
         {/* Ascending Aorta & Arch with 3 Supra-Aortic Branches (behind PA trunk) */}
         <g filter="url(#cc-shadow)">
@@ -177,9 +171,6 @@ export const AnimatedHeartCycleModel: React.FC<AnimatedHeartCycleModelProps> = (
             strokeLinecap="round"
           />
           <path d="M 128 74 L 96 68" stroke="url(#cc-vein-grad)" strokeWidth="11" strokeLinecap="round" />
-          <text x="195" y="54" fontSize="7.5" fontWeight="700" fill="#DBEAFE">
-            PA
-          </text>
         </g>
 
         {/* Outer Muscular Myocardium Cutaway */}
@@ -378,31 +369,40 @@ export const AnimatedHeartCycleModel: React.FC<AnimatedHeartCycleModelProps> = (
           </g>
         )}
 
-        {/* Chamber Pressure & Volume Labels */}
-        <text x="100" y="121" fontSize="8" fontWeight="800" fill="#FFFFFF" textAnchor="middle">
+        {/* Top Layer Chamber Pressure & Volume Labels (always crisp above streamlines/chordae) */}
+        <text x="195" y="58" fontSize="7.5" fontWeight="800" fill="#DBEAFE" className="svg-halo-text-dark">
+          PA
+        </text>
+        <text x="100" y="121" fontSize="8" fontWeight="800" fill="#FFFFFF" textAnchor="middle" className="svg-halo-text-dark">
           RA
         </text>
-        <text x="122" y="198" fontSize="8.5" fontWeight="800" fill="#FFFFFF" textAnchor="middle">
+        <text x="122" y="198" fontSize="8.5" fontWeight="800" fill="#FFFFFF" textAnchor="middle" className="svg-halo-text-dark">
           RV
         </text>
-        <text x="206" y="102" fontSize="8.5" fontWeight="800" fill="#FFFFFF" textAnchor="middle">
+        <text x="206" y="102" fontSize="8.5" fontWeight="800" fill="#FFFFFF" textAnchor="middle" className="svg-halo-text-dark">
           LA
         </text>
-        <text x="206" y="113" fontSize="7.8" fontWeight="700" fill="#FEE2E2" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
+        <text x="206" y="113" fontSize="7.8" fontWeight="700" fill="#FEE2E2" textAnchor="middle" fontFamily="JetBrains Mono, monospace" className="svg-halo-text-dark">
           {sample.laPressure}
         </text>
-        <text x="210" y="180" fontSize="9.5" fontWeight="800" fill="#FFFFFF" textAnchor="middle">
+        <text x="210" y="180" fontSize="9.5" fontWeight="800" fill="#FFFFFF" textAnchor="middle" className="svg-halo-text-dark">
           LV {sample.lvVolume}mL
         </text>
-        <text x="210" y="193" fontSize="8.8" fontWeight="800" fill="#FEF2F2" textAnchor="middle" fontFamily="JetBrains Mono, monospace">
+        <text x="210" y="193" fontSize="8.8" fontWeight="800" fill="#FEF2F2" textAnchor="middle" fontFamily="JetBrains Mono, monospace" className="svg-halo-text-dark">
           {sample.lvPressure} mmHg
         </text>
 
         {/* Clean External Callout Labels */}
-        <text x="220" y="34" fontSize="8.5" fontWeight="800" fill="var(--text, #0F172A)">
-          Aorta ({sample.aorticPressure} mmHg)
+        <text x="64" y="34" fontSize="8" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="end" className="svg-halo-text">
+          SVC
+        </text>
+        <text x="275" y="77" fontSize="7.5" fontWeight="700" fill="var(--text-muted, #64748B)" className="svg-halo-text">
+          Pulm. Veins
         </text>
         <path d="M 218 32 L 194 42" stroke="var(--text-muted, #64748B)" strokeWidth="1" />
+        <text x="220" y="34" fontSize="8.5" fontWeight="800" fill="var(--text, #0F172A)" className="svg-halo-text">
+          Aorta ({sample.aorticPressure} mmHg)
+        </text>
 
         {/* Mitral & Aortic Status Pills */}
         <rect x="256" y="124" width="78" height="20" rx="6" fill={sample.mitralOpen ? '#0D9488' : '#334155'} />

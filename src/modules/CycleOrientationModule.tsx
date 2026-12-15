@@ -57,6 +57,25 @@ const STEPS = [
   { id: 8, short: 'Step 1 Readiness Quiz', subtitle: '22 NBME-style physiology Qs' },
 ] as const;
 
+const STEP2_PRINCIPLE_TABS = [
+  {
+    short: '1. Pressure Flow',
+    orient: 'Highlighted: Ventricular rise above 0 mmHg vs. peak tension — valves open and blood moves strictly from higher to lower pressure.',
+  },
+  {
+    short: '2. SA Spark (Phase 4)',
+    orient: 'Highlighted: SA Node spontaneous Phase 4 upward drift to −40 mV threshold triggers Ventricular Phase 0 rapid depolarization.',
+  },
+  {
+    short: '3. Ca²⁺ Squeeze (Phase 2)',
+    orient: 'Highlighted: Ventricular Phase 2 plateau overlaps directly with rising CICR mechanical tension.',
+  },
+  {
+    short: '4. K⁺ Reset & SERCA',
+    orient: 'Highlighted: Phase 3 membrane repolarization returns resting voltage while myocyte tension relaxes back to baseline.',
+  },
+];
+
 const HEARTBEAT_ZERO_PRIMER = [
   {
     step: '1. Fluid Rule',
@@ -93,19 +112,19 @@ const STEP1_ANATOMY_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Compare the Pulmonary (~25/10 mmHg) vs. Systemic (~120/80 mmHg) pressures shown on the diagram.',
     exploreQuestion: 'Using the Blood Drop diagram above (Stops 4–6 vs Stops 10–12), which quantitative contrast jumps off the diagram?',
     exploreChoices: [
-      'LV generates ~120/8 mmHg through a ~12 mm wall while RV generates ~25/4 mmHg through a ~4 mm wall',
-      'RV generates higher systolic pressure (~120 mmHg) than LV (~25 mmHg)',
-      'Blood leaves the lungs Deoxygenated and turns Oxygenated inside the Right Atrium',
-      'Right Atrium has a thicker muscular wall than the Left Ventricle',
+      'LV reaches ~120/8 mmHg in a 12 mm wall; RV hits ~25/4 mmHg in a 4 mm wall',
+      'RV reaches ~120/8 mmHg in a 12 mm wall; LV hits ~25/4 mmHg in a 4 mm wall',
+      'Blood leaves pulmonary alveoli deoxygenated and acquires oxygen in LA',
+      'Right atrium forms a thicker muscular wall than the systemic LV cavity',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Correct: Blood gains O₂ at Stop 6 (Lungs) and enters a Left Ventricle whose wall (~12 mm) and systolic pressure (~120 mmHg) dwarf the Right Ventricle (~4 mm, ~25 mmHg).',
     effectQuestion: 'If both ventricles pump the exact same 5 L/min Cardiac Output, why does the Left Ventricle have a muscle wall ~3× thicker than the Right Ventricle?',
     effectChoices: [
-      'The systemic body circuit has ~5–6× higher vascular resistance than the lungs, so generating ~120 mmHg requires much higher muscle force (Laplace σ = Pr/2h)',
-      'The Left Ventricle holds 3× more blood per beat (EDV ~360 mL) than the Right Ventricle',
-      'Oxygenated blood is ~3× more viscous than deoxygenated blood',
-      'Right Ventricular filling skips diastole entirely',
+      'Systemic circuit has higher vascular resistance so LV needs high systolic force',
+      'Left ventricle fills with triple the blood volume of the right ventricle',
+      'Oxygenated systemic arterial blood exhibits triple the normal fluid viscosity',
+      'Right ventricular chamber pumps passively without an active systolic contraction',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -120,10 +139,10 @@ const STEP1_ANATOMY_CASES: PogilCaseConfig[] = [
       'Now suppose a patient develops severe untreated systemic hypertension (MAP rises chronically) or severe Pulmonic Valve Stenosis on the right side.',
     compQuestion: 'How does the overloaded ventricle adapt structurally over months to keep pumping the same 5 L/min without tearing from high wall stress?',
     compChoices: [
-      'Adds sarcomeres in parallel (Concentric Hypertrophy, ↑wall thickness h) to bring wall stress σ = P·r/(2h) back toward normal',
-      'Reverses direction so pulmonary arteries empty straight into the SVC',
-      'Thins the ventricular wall by half to increase compliance',
-      'Deletes the mitral valve so the atria and ventricles form one chamber',
+      'Adding sarcomeres in parallel thickens myocardium to normalize wall stress',
+      'Adding sarcomeres in series dilates the chamber while thinning myocardium',
+      'Shifting pulmonary veins backward lowers left ventricular arterial inflow',
+      'Reducing systolic contraction speed prevents excessive peak wall tension',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -144,10 +163,10 @@ const STEP1_ANATOMY_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Ask what happens to upstream chambers vs. ventricular volume when a door won’t open vs. won’t close.',
     effectQuestion: 'Immediately when an AV or Semilunar valve develops STENOSIS (fails to open fully), what primary hemodynamic strain hits the upstream chamber?',
     effectChoices: [
-      'Pressure backs up upstream (pressure overload across tight nozzle), forcing stronger squeezing while downstream delivery drops',
-      'Blood flows effortlessly backward into the upstream chamber during relaxation',
-      'Upstream pressure drops to zero while downstream chamber stretches wildly',
-      'All four valves open simultaneously during diastole',
+      'Pressure builds upstream behind the narrowed exit while forward flow falls',
+      'Blood leaks rapidly backward into the upstream chamber during relaxation',
+      'Upstream chamber pressure plunges low as the downstream vessel dilates',
+      'Opposite side valves fail to close when diastolic filling gradients drop',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -161,10 +180,10 @@ const STEP1_ANATOMY_CASES: PogilCaseConfig[] = [
       'Now contrast that with REGURGITATION (e.g., Aortic or Mitral Valve fails to seal shut when pressures cross).',
     compQuestion: 'How does chronic blood leakage back into a ventricle reshape its chamber geometry over time?',
     compChoices: [
-      'Volume overload stretches sarcomeres IN SERIES → dilated larger chamber (Eccentric Remodeling, ↑EDV)',
-      'Chamber shrinks smaller and smaller with thick concentric walls only',
-      'Venous return halts completely so EDV drops to 40 mL',
-      'Heart rate drops to 30 bpm to compensate',
+      'Volume overload adds sarcomeres in series to expand chamber radius outward',
+      'Pressure overload adds sarcomeres in parallel to thicken free wall inward',
+      'Venous compliance rises abruptly so ventricular end-diastolic volume drops',
+      'Baseline heart rate slows down to extend systolic emptying each cycle',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -188,19 +207,19 @@ const STEP2_AP_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Compare which ionic current drives Phase 0 in ventricular myocytes (I_Na) vs. SA/AV nodal cells (I_CaL).',
     exploreQuestion: 'Inspecting both resting Action Potential graphs above, how does the pacemaker SA Node differ from the Ventricular Myocyte?',
     exploreChoices: [
-      'SA Node lacks a flat resting Phase 4 (spontaneous I_f drift up to −40 mV threshold) and uses slow L-type Ca²⁺ for Phase 0',
-      'SA Node starts at −90 mV and fires via fast voltage-gated Na⁺ channels',
-      'Ventricular myocyte Phase 2 contraction tension begins BEFORE Phase 0 depolarization starts',
-      'Ventricular ERP lasts only 20 ms, allowing sustained tetany',
+      'SA node shows unstable Phase 4 I_f drift and uses L-type Ca²⁺ in Phase 0',
+      'SA node rests at minus ninety millivolts and fires via fast I_Na channels',
+      'Ventricular contraction tension begins prior to Phase 0 depolarization',
+      'Ventricular effective refractory period spans twenty milliseconds total',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Exactly: SA nodal cells have unstable Phase 4 I_f drift + L-type Ca²⁺ Phase 0, whereas Ventricular myocytes rely on fast I_Na Phase 0 and Phase 2 Ca²⁺ plateau (long ERP prevents tetany).',
     effectQuestion: 'What is the direct PRIMARY electrophysiological and mechanical effect of blocking cardiac L-type Ca²⁺ channels?',
     effectChoices: [
-      'Flattens Phase 0 of SA/AV nodes (↓HR, ↑PR) and lowers Ventricular Phase 2 Ca²⁺ plateau (negative inotropy)',
-      'Slashes Ventricular Phase 0 fast Na⁺ upstroke (widening QRS) while raising SR Ca²⁺ stores',
-      'Selectively blocks Phase 3 delayed rectifier K⁺ channels, delaying repolarization without touching nodal conduction',
-      'Increases Phase 4 funny Na⁺ slope to accelerate SA firing while hyperpolarizing the ventricle',
+      'Flattens SA/AV Phase 0 slope and lowers ventricular Phase 2 Ca²⁺ plateau',
+      'Slashes ventricular Phase 0 fast Na⁺ slope and expands SR Ca²⁺ stores',
+      'Selectively blocks Phase 3 K⁺ channels while accelerating nodal firing',
+      'Steepens Phase 4 funny Na⁺ drift and amplifies peak systolic contractility',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -215,10 +234,10 @@ const STEP2_AP_CASES: PogilCaseConfig[] = [
       'Because systemic vasodilation + negative inotropy drop arterial BP, arterial baroreceptors try to compensate. Why must you still avoid Verapamil in decompensated HFrEF?',
     compQuestion: 'What happens when reflex sympathetic β1 tone attempts to compensate for acute Verapamil?',
     compChoices: [
-      'Unloaded baroreceptors raise sympathetic β1/α1 drive toward SA/myocytes, yet blocked L-type channels blunt contractility rescue (risking pulmonary edema)',
-      'M2 vagal firing surges further to protect the myocardium by dropping heart rate below 30 bpm',
-      'Fast Na⁺ channels convert SA nodal cells into ventricular Purkinje pacemakers',
-      'SERCA phospholamban shuts down permanently, preventing relaxation in diastole',
+      'Unloaded baroreceptors raise beta-1 tone while blocked Ca²⁺ limits rescue',
+      'Heightened vagal outflow slows SA pacing further below thirty beats hourly',
+      'Fast voltage-gated Na⁺ channels convert SA cells into Purkinje fibers',
+      'SERCA phospholamban shuts down permanently to block diastolic relaxation',
     ],
     compCorrectIndex: 0,
     compTitle: 'Baroreceptor Reflex vs. Weakened Pump Reserve',
@@ -235,10 +254,10 @@ const STEP2_AP_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Trace how PKA simultaneously phosphorylates HCN (I_f), L-type Ca²⁺, RyR2, and Phospholamban.',
     effectQuestion: 'What are the direct PRIMARY effects of β1-PKA phosphorylation on the two AP tracings above?',
     effectChoices: [
-      'Steepens SA Phase 4 I_f slope (↑HR) and boosts Phase 2 Ca²⁺ + CICR tension while shortening Ventricular APD',
-      'Hyperpolarizes SA diastolic potential via I_K,ACh while markedly prolonging Ventricular APD90',
-      'Slows Ventricular Phase 0 Na⁺ upstroke and flattens Phase 2 tension by 35%',
-      'Raises SA firing rate without altering Ventricular Ca²⁺ influx or relaxation speed',
+      'Steepens SA Phase 4 slope and boosts Phase 2 Ca²⁺ release while shortening APD',
+      'Hyperpolarizes SA nodal potential while lengthening ventricular plateau duration',
+      'Slows ventricular Phase 0 Na⁺ upstroke and drops systolic tension by one third',
+      'Raises SA pacing rate cleanly without altering myocyte relaxation kinetics',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -252,10 +271,10 @@ const STEP2_AP_CASES: PogilCaseConfig[] = [
       'Wait — if heart rate jumps to 125–160 bpm, diastolic filling time gets squeezed! Which built-in PKA "compensation" prevents the ventricle from running out of diastole?',
     compQuestion: 'How does PKA guarantee adequate diastolic relaxation and filling during severe β1 tachycardia?',
     compChoices: [
-      'Phosphorylation of Phospholamban disinhibits SERCA (↑lusitropy: faster Ca²⁺ reuptake) + I_Ks activation shortens APD',
-      'Direct block of RyR2 keeps Ca²⁺ locked inside the SR for several beats',
-      'Parasympathetic M2 co-activation slows relaxation so preload stays elevated',
-      'Phase 0 Na⁺ channels inactivate during diastole to prolong systole',
+      'Phospholamban phosphorylation speeds SERCA reuptake while I_Ks shortens APD',
+      'Direct block of RyR2 channels locks calcium inside the SR across cycles',
+      'Parasympathetic M2 co-activation slows relaxation so preload builds upward',
+      'Phase 0 Na⁺ channels stay inactive through diastole to stabilize filling',
     ],
     compCorrectIndex: 0,
     compTitle: '+Lusitropy & Shortened APD Preserves Filling',
@@ -272,10 +291,10 @@ const STEP2_AP_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Think carefully about the secondary ion exchanger (NCX) before predicting contractility.',
     effectQuestion: 'How does inhibiting myocyte Na⁺/K⁺-ATPase directly raise systolic CICR tension?',
     effectChoices: [
-      'Higher intracellular [Na⁺] blunts Na⁺-driven Ca²⁺ extrusion via NCX, loading more Ca²⁺ into SR stores for release',
-      'Direct binding to L-type Ca²⁺ channels doubles Phase 0 upstroke velocity',
-      'Blocking SERCA forces cytosolic Ca²⁺ to remain bound to Troponin C permanently',
-      'Opening K⁺_ATP channels hyperpolarizes resting potential to −110 mV',
+      'Higher intracellular sodium slows NCX calcium export and loads SR stores',
+      'Direct L-type calcium binding doubles ventricular Phase 0 depolarization',
+      'Direct SERCA blockade traps cytosolic calcium bound tightly to troponin',
+      'Opening ATP-sensitive K⁺ channels hyperpolarizes resting membrane voltage',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -289,10 +308,10 @@ const STEP2_AP_CASES: PogilCaseConfig[] = [
       'Notice the SA Pacemaker graph: why did heart rate SLOW (75 → 60 bpm) despite stronger ventricular tension?',
     compQuestion: 'Which second central/autonomic effect of Digoxin counteracts tachycardia and slows AV conduction?',
     compChoices: [
-      'Central vagal nucleus stimulation increases parasympathetic ACh at SA/AV nodes (↓HR, ↑PR interval)',
-      'Direct β1 receptor agonism on the SA node accelerates Phase 4 funny current',
-      'Fast Na⁺ channel blockade widens the QRS complex past 160 ms',
-      'Phospholamban inhibition triples ventricular diastolic relaxation time',
+      'Central vagal stimulation increases ACh outflow onto SA and AV nodal cells',
+      'Direct beta-1 agonism on SA nodal cells accelerates Phase 4 funny current',
+      'Fast Na⁺ channel blockade widens the QRS interval beyond normal limits',
+      'Phospholamban inhibition prolongs ventricular diastolic calcium reuptake',
     ],
     compCorrectIndex: 0,
     compTitle: 'Central Vagal Slowing + Potassium Competition Pearl',
@@ -314,20 +333,20 @@ const STEP3_FLOW_CASES: PogilCaseConfig[] = [
     exploreQuestion:
       'Try setting Radius r = 0.5× (keep ΔP = 90 and Viscosity = 1.0×). What does the live Resistance readout show?',
     exploreChoices: [
-      'Resistance R jumps 16-fold (16.0×) and Flow Q plunges to 0.0625× — and Capillaries show the slowest velocity (0.05 cm/s) on the Vascular Tree',
-      'Resistance R only doubles (2.0×) and Flow Q drops linearly to 0.50×',
-      'Resistance drops to 0.06× while Capillaries have the fastest velocity in the body',
-      'Veins hold less than 5% of total circulating blood volume',
+      'Resistance increases sixteen-fold and capillary velocity is slowest in the body',
+      'Resistance doubles linearly two-fold while capillary velocity stays highest',
+      'Resistance plunges sixteen-fold while venous segments retain minimal volume',
+      'Resistance remains unchanged while aortic flow slows below capillary values',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Nice observation: Halving radius multiplies Resistance by 16× (1/0.5⁴) and cuts flow 16-fold! Meanwhile Capillaries spread blood across 4,500 cm², slowing velocity for gas exchange.',
     effectQuestion:
       'Why does Poiseuille’s 4th-power radius law make arteriolar smooth muscle the master control valve of blood pressure and organ flow?',
     effectChoices: [
-      'Resistance varies with 1/r⁴ (doubling radius drops R to 1/16 and increases flow 16× at fixed ΔP), so small radius shifts tune TPR and MAP dramatically',
-      'Resistance varies linearly with 1/r, so doubling radius only halves vascular resistance',
-      'Wider arterioles increase blood viscosity sixteenfold, raising aortic pressure before CO changes',
-      'Arterioles hold ~70% of total blood volume via venous compliance',
+      'Resistance scales inversely with r⁴ so small radius shifts tune MAP quickly',
+      'Resistance scales linearly with radius so doubling width cuts pressure half',
+      'Arteriolar dilation spikes fluid viscosity to elevate aortic blood pressure',
+      'Systemic arterioles store nearly seventy percent of total circulating blood',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -342,10 +361,10 @@ const STEP3_FLOW_CASES: PogilCaseConfig[] = [
     compQuestion:
       'Which baroreceptor reflex + Fick relationship stabilizes oxygen delivery after widespread arteriolar vasodilation?',
     compChoices: [
-      'Baroreceptors boost sympathetic ↑HR & ↑contractility (lifting CO = HR × SV); by Fick, CO = VO₂ ÷ (CaO₂ − CvO₂)',
-      'Vagal M2 output slows HR to 45 bpm while mixed venous O₂ drops to match arterial O₂ exactly',
-      'Hypotension triggers ANP release to drop blood volume further',
-      'Capillaries speed up blood velocity above aortic levels so O₂ diffusion drops to zero',
+      'Baroreceptors boost sympathetic drive to lift CO equal to VO₂ over O₂ delta',
+      'Medullary vagal output slows heart rate down as venous oxygen matches arterial',
+      'Low arterial pressure triggers ANP release to reduce total stressed volume',
+      'Capillary velocity accelerates past aortic speed to maximize gas diffusion',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -366,10 +385,10 @@ const STEP3_FLOW_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Compare linear Viscosity (η¹) vs. Radius (r⁴) in the Poiseuille equation.',
     effectQuestion: 'Immediately when blood viscosity η rises to 1.8× at unchanged vessel radius, what happens to Vascular Resistance and LV Afterload?',
     effectChoices: [
-      'Resistance increases linearly (1.8×), lowering organ flow Q and raising LV afterload / blood pressure',
-      'Resistance drops by 1/16 because viscous blood glides smoother',
-      'Blood velocity in the aorta rises 16-fold immediately',
-      'Venous capacitance triples so P_msf drops to 2 mmHg',
+      'Resistance climbs linearly 1.8×, slowing blood flow and raising afterload',
+      'Resistance drops sixteen-fold as dense red cells glide smoothly along walls',
+      'Aortic linear velocity jumps upward because viscosity boosts driving delta',
+      'Venous capacitance expands markedly so mean filling pressure drops down low',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -383,10 +402,10 @@ const STEP3_FLOW_CASES: PogilCaseConfig[] = [
       'Over time, how do peripheral tissue beds and myocardium compensate for chronic sluggish hyperviscous blood flow?',
     compQuestion: 'Which compensatory vascular adjustment tries to offset sluggish flow in polycythemia?',
     compChoices: [
-      'Metabolic accumulation triggers local arteriolar dilation (↑r) to overcome ↑η, while chronic elevated TPR/volume promotes concentric/mixed hypertension strain',
-      'All systemic arterioles constrict to 0.5× radius to speed velocity',
-      'Hypoxia stimulates immediate pulmonary vasodilation exclusively',
-      'ANP completely shuts down kidney sodium reabsorption until hematocrit doubles again',
+      'Metabolic mediators dilate local arterioles slightly against chronic high TPR',
+      'Systemic arterioles constrict down to half radius to accelerate red cell speed',
+      'Tissue hypoxia stimulates immediate global pulmonary arteriolar vasodilation',
+      'Atrial natriuretic peptide halts sodium uptake until hematocrit normalizes',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -410,19 +429,19 @@ const STEP4_REGULATION_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Check which cranial nerve (CN IX Carotid Sinus) tracks low BP most sensitively before predicting reflex outputs.',
     exploreQuestion: 'Explore Tab 1 (6 Organs) above: which vascular bed does the EXACT OPPOSITE of Heart, Brain, and Muscle during hypoxia?',
     exploreChoices: [
-      'Lungs (Pulmonary circulation) — hypoxic alveoli trigger VASOCONSTRICTION instead of vasodilation',
-      'Kidneys — hypoxia triggers sudden arteriolar dilation to double urine flow',
-      'Brain — hypoxia triggers intense vasoconstriction via CO₂ retention',
-      'Coronaries — hypoxia clamps LAD arteries completely shut',
+      'Pulmonary circulation responds to low oxygen with arteriolar vasoconstriction',
+      'Renal circulation responds to low oxygen with sudden arteriolar vasodilation',
+      'Cerebral circulation responds to low oxygen with intense vessel constriction',
+      'Coronary circulation responds to low oxygen with complete lumen occlusion',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Model discovery confirmed: Every systemic organ tested vasodilates in hypoxia, whereas Lungs vasoconstrict locally (and test Tab 2 Baroreceptor Predictions too!).',
     effectQuestion: 'What is the immediate uncompensated mechanical effect of pooling blood in the lower extremity veins upon standing?',
     effectChoices: [
-      'Decreased venous return lowers EDV → ↓Stroke Volume → ↓Cardiac Output → abrupt ↓MAP',
-      'Pulmonary arteries constrict immediately, pushing MAP to 140 mmHg',
-      'Parasympathetic vagal nerves surge to spike Heart Rate to 140 bpm',
-      'Renin drops to zero within 2 seconds to excrete Na⁺',
+      'Lower venous return reduces EDV, stroke volume, cardiac output, and MAP',
+      'Pulmonary arterial constriction forces systemic arterial pressure to climb',
+      'Parasympathetic vagal outflow surges to elevate heart rate right on impact',
+      'Renal renin secretion halts within seconds to raise urinary sodium loss',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -436,10 +455,10 @@ const STEP4_REGULATION_CASES: PogilCaseConfig[] = [
       'Now watch the Brainstem NTS respond within 1–2 heartbeats (switch Tab 2 above to "Acute BP Drop" once answered to confirm!).',
     compQuestion: 'How does the Carotid Sinus Baroreceptor Reflex restore MAP within seconds?',
     compChoices: [
-      '↓ CN IX firing disinhibits medullary sympathetic outflow & cuts vagal CN X → ↑HR, ↑Inotropy, ↑Arteriolar TPR & ↑α1 Venoconstriction',
-      '↑ CN IX firing stimulates vagal CN X → bradycardia and systemic vasodilation',
-      'ANP is released immediately from atria to drop venous pressure further',
-      'Local muscle metabolites dilate leg arterioles to lower TPR',
+      'Reduced CN IX firing raises sympathetic heart rate, inotropy, and vessel tone',
+      'Heightened CN IX firing boosts vagal CN X tone to cause rapid bradycardia',
+      'Atrial stretch peptides release immediately to reduce stressed venous tone',
+      'Local skeletal muscle metabolites dilate leg arterioles to lower resistance',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -460,10 +479,10 @@ const STEP4_REGULATION_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Remember how systemic organs (heart, brain, muscle) respond to ↓O₂ vs. what the lungs MUST do for V/Q matching.',
     effectQuestion: 'How do local pulmonary arterioles in that unventilated hypoxic right lung respond FIRST — directly opposite of the coronary/cerebral circulation?',
     effectChoices: [
-      'Pulmonary arterioles in hypoxic alveoli VASOCONSTRICT (Hypoxic Pulmonary Vasoconstriction) to divert blood away from dead-end airspaces',
-      'Pulmonary arterioles maximally VASODILATE via Adenosine to trap more deoxygenated blood in the broken lung',
-      'Only the Left Ventricle stops contracting until the peanut is coughed out',
-      'Pulmonary capillaries drop velocity to zero via ANP',
+      'Pulmonary arterioles constrict around hypoxic airspaces to redirect blood',
+      'Pulmonary arterioles dilate maximally via adenosine into hypoxic segments',
+      'Left ventricular myocardium pauses contraction briefly until oxygen clears',
+      'Pulmonary capillaries drop flow velocity via local atrial peptide surge',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -477,10 +496,10 @@ const STEP4_REGULATION_CASES: PogilCaseConfig[] = [
       'Now generalize from one blocked bronchus to GLOBAL chronic alveolar hypoxia (severe COPD, obstructive sleep apnea, or living at 14,000 ft altitude).',
     compQuestion: 'What pathologic cascade results when hypoxic pulmonary vasoconstriction fires diffusely across BOTH lungs chronically?',
     compChoices: [
-      'Diffuse ↑Pulmonary Vascular Resistance → Pulmonary Arterial Hypertension → RV Concentric Hypertrophy & Right Heart Failure (Cor Pulmonale)',
-      'Systemic arterial pressure drops to 50/30 mmHg with Left Ventricular failure first',
-      'All bronchial veins dilate infinitely, raising Left Atrial pressure to 40 mmHg',
-      'Systolic arterial PaCO₂ drops to zero permanently',
+      'Diffuse high pulmonary resistance causes pulmonary hypertension and RV strain',
+      'Systemic arterial blood pressure collapses downward into left heart failure',
+      'Bronchial veins dilate widely to raise left atrial filling pressure sharply',
+      'Arterial carbon dioxide drops toward zero across both lungs indefinitely',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -501,10 +520,10 @@ const STEP4_REGULATION_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Check which part of the cardiac cycle (systole vs diastole/diastasis) compresses most at high HR.',
     effectQuestion: 'What is the PRIMARY threat of severe tachycardia (138 bpm) to LV subendocardial O₂ supply vs. demand?',
     effectChoices: [
-      'Diastolic duration (diastasis) compresses disproportionately (slashing LCA perfusion window) just as higher HR surges myocardial O₂ demand',
-      'Systolic ejection duration expands to 90% of the cycle while myocardial O₂ demand falls',
-      'Aortic valve closure reverses LAD gradient so RCA flow turns negative',
-      'Myocardial O₂ extraction jumps from 20% at rest to 70%',
+      'Diastolic duration compresses sharply just as higher heart rate raises demand',
+      'Systolic ejection expands markedly while ventricular metabolic demand falls',
+      'Aortic valve closure reverses the left anterior descending diastolic gradient',
+      'Basal myocardial oxygen extraction jumps from twenty percent up to seventy',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -518,10 +537,10 @@ const STEP4_REGULATION_CASES: PogilCaseConfig[] = [
       'Because LV myocardium ALREADY extracts ~75% of coronary O₂ at baseline, how MUST a healthy heart compensate?',
     compQuestion: 'Which local metabolic response increases coronary O₂ delivery (and why does >70% atherosclerosis break it)?',
     compChoices: [
-      'Local Adenosine, NO & CO₂ dilate coronary resistance arterioles (Poiseuille r⁴); fixed atherosclerotic stenosis ALREADY exhausted dilation at rest',
-      'Extracts O₂ from 75% up to 100% with zero change in arteriole radius',
-      'Sympathetic α1 constricts epicardial coronaries to push pressure higher',
-      'Switches left coronary perfusion exclusively to systole',
+      'Adenosine and nitric oxide dilate arterioles unless plaque already maxed it',
+      'Myocardium raises resting extraction upward without altering vessel caliber',
+      'Sympathetic alpha-1 nerves constrict epicardial arteries to elevate supply',
+      'Left coronary myocardium shifts total blood perfusion strictly into systole',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -545,19 +564,19 @@ const STEP5_PV_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Click the 4 loop legs above or Play Loop first to anchor Bottom-Right (EDV/MVC) and Top-Left (ESV/AVC).',
     exploreQuestion: 'Read the raw Baseline PV Loop corners above: what is the Left Ventricle’s Stroke Volume (loop width = EDV − ESV) and Ejection Fraction?',
     exploreChoices: [
-      'EDV ~123 mL − ESV ~52 mL = Stroke Volume ~71 mL (~58% Ejection Fraction)',
-      'EDV ~52 mL − ESV ~123 mL = Stroke Volume 175 mL (~90% Ejection Fraction)',
-      'Loop travels clockwise so ESV exceeds EDV during ventricular filling',
-      'Both vertical walls represent open mitral and aortic valves',
+      'EDV ~123 mL minus ESV ~52 mL equals ~71 mL stroke volume (~58% EF)',
+      'EDV ~52 mL minus ESV ~123 mL equals ~71 mL stroke volume (~90% EF)',
+      'Loop traces clockwise so ESV exceeds EDV across normal filling',
+      'Vertical loop borders mark open mitral and aortic valve phases',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Clean reading: The counter-clockwise loop fills rightward to EDV (~123 mL at MVC), squeezes up, ejects leftward to ESV (~52 mL at AVC), yielding ~71 mL SV.',
     effectQuestion: 'Which immediate geometry change defines pure ↑ Afterload on the PV Loop (before beat-to-beat Starling compensation)?',
     effectChoices: [
-      'Loop grows TALLER (higher peak LV pressure) and NARROWER (AVC hits fixed ESPVR further right → ↑ESV, ↓SV)',
-      'Loop grows SHORTER and WIDER rightward (↓ESV, ↑SV)',
-      'Bottom-Right corner shifts sharply left while Top-Left shifts down to 60 mmHg',
-      'ESPVR slope doubles vertically while EDPVR turns horizontal',
+      'Loop grows taller in peak pressure and narrower with elevated ESV',
+      'Loop grows shorter in peak pressure and wider with reduced systolic volume',
+      'Bottom-right corner shifts leftward as top-left sinks down below sixty',
+      'ESPVR slope doubles vertically while EDPVR turns completely horizontal',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -572,10 +591,10 @@ const STEP5_PV_CASES: PogilCaseConfig[] = [
       'Retained blood (↑ESV) + sympathetic recruitment shift the loop over subsequent beats. How does the Bottom-Right corner move?',
     compQuestion: 'Which compensated PV-loop adjustment restores Stroke Volume width while ejecting against high afterload?',
     compChoices: [
-      'Bottom-Right EDV shifts RIGHT along EDPVR (Starling preload boost) + mild ESPVR steepening widens the loop again',
-      'Bottom-Right EDV shifts LEFT below 80 mL so the loop collapses to a thin vertical line',
-      'Mitral valve opening pressure falls to −20 mmHg',
-      'The loop reverses direction to run clockwise',
+      'Bottom-right EDV shifts rightward along EDPVR to widen stroke volume',
+      'Bottom-right EDV shifts leftward sharply to collapse loop ejection',
+      'Mitral valve opening pressure falls negative to accelerate relaxation',
+      'Counter-clockwise loop trajectory reverses backward to move clockwise',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -596,10 +615,10 @@ const STEP5_PV_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Remember that ESPVR represents the maximum pressure the LV can generate at any given volume.',
     effectQuestion: 'How does isolated decreased contractility reshape the PV Loop acutely?',
     effectChoices: [
-      'ESPVR slope FLATTENS downward → Top-Left ESV shifts markedly right → loop narrows and shrinks (↓↓SV & ↓EF)',
-      'ESPVR slope steepens upward → ESV shifts left → SV widens above 100 mL',
-      'EDPVR shifts straight downward while ESPVR stays identical',
-      'Loop width triples while peak systolic pressure climbs to 190 mmHg',
+      'ESPVR slope flattens downward, raising ESV and shrinking stroke volume',
+      'ESPVR slope steepens upward, dropping ESV and widening ejection width',
+      'EDPVR curve shifts straight downward while ESPVR slope stays unchanged',
+      'Stroke volume width triples while peak pressure climbs to high heights',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -614,10 +633,10 @@ const STEP5_PV_CASES: PogilCaseConfig[] = [
       'Reduced kidney perfusion activates RAAS fluid retention + venoconstriction (and modest β1 drive on surviving myocardium). What happens to the loop at the Bottom-Right?',
     compQuestion: 'How does chronic preload compensation alter the failing PV loop?',
     compChoices: [
-      'RAAS volume overload shifts EDV markedly RIGHT along the steep part of EDPVR, partially rescuing SV at the cost of high LVEDP (edema)',
-      'EDV drops to 75 mL so LVEDP stays near 2 mmHg',
-      'ESPVR swings vertically past normal athletic baselines',
-      'Aortic valve remains closed throughout ejection',
+      'Renal volume retention shifts EDV rightward on steep EDPVR with high LVEDP',
+      'Volume unloading shifts EDV leftward on flat EDPVR to drop filling pressure',
+      'ESPVR slope swings sharply vertical past baseline athletic performance',
+      'Aortic semilunar cusps remain sealed shut throughout late systolic ejection',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -640,10 +659,10 @@ const STEP5_PV_CASES: PogilCaseConfig[] = [
     effectQuestion:
       'On the PV loop, how does pure ↑ Preload shift the loop corners and Stroke Volume before reflex compensation?',
     effectChoices: [
-      'Bottom-Right EDV shifts sharply RIGHT along EDPVR while Top-Left ESV stays nearly constant → wider loop (↑SV)',
-      'Top-Left ESV shifts far left below 25 mL while EDV shrinks to 95 mL',
-      'Loop grows taller and narrower with LV systolic pressure surging to 180 mmHg',
-      'Isovolumetric relaxation tilts backward from aortic valve insufficiency',
+      'Bottom-right EDV moves right along EDPVR while ESV stays nearly constant',
+      'Top-left ESV moves far leftward while bottom-right volume stays fixed',
+      'Loop climbs higher vertically in peak pressure with a narrower systolic span',
+      'Left vertical relaxation wall tilts backward from early aortic valve leak',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -659,10 +678,10 @@ const STEP5_PV_CASES: PogilCaseConfig[] = [
     compQuestion:
       'Which compensatory response restores normal loop width after volume overload?',
     compChoices: [
-      'ANP/BNP natriuresis & venodilation + baroreceptor withdrawal pull Bottom-Right EDV leftward toward baseline',
-      'RAAS activation adds extra salt/water to shift EDV even farther right',
-      'Marked arterial vasoconstriction drives systolic LV peak pressure to 190 mmHg',
-      'ESPVR flattens downward until Ejection Fraction drops to 30%',
+      'Atrial peptides and baroreflex withdrawal slide EDV leftward toward rest',
+      'Renin angiotensin retention shifts EDV farther right along steep stiffness',
+      'Systemic arteriolar constriction raises systolic ventricular peak markedly',
+      'Ventricular ESPVR flattens downward until ejection drops near one third',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -688,20 +707,20 @@ const STEP6_WIGGERS_CASES: PogilCaseConfig[] = [
     exploreQuestion:
       'Play or click Phases 1 → 2 → 3 on the Baseline Wiggers diagram: when does LV Volume actually begin dropping?',
     exploreChoices: [
-      'Only AFTER LV Pressure exceeds Aortic DBP (~80 mmHg) to open the Aortic Valve (Phase 3 Rapid Ejection) — volume stays flat during Phase 2 IVC!',
-      'Immediately during QRS inside Phase 2 Isovolumetric Contraction',
-      'During Phase 1 Atrial Systole right after the P wave',
-      'During Phase 5 Isovolumetric Relaxation right after S2',
+      'After ventricular pressure exceeds aortic diastolic threshold for ejection',
+      'Immediately at the onset of QRS inside isovolumetric contraction',
+      'During atrial systole immediately after depolarization on the P wave',
+      'During early isovolumetric relaxation immediately after aortic closure',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Model check verified: LV Volume stays flat during both Isovolumetric Contraction and Relaxation (sealed valves!) and drops only after LV Pressure crosses Aortic DBP at AVO.',
     effectQuestion:
       'Immediately upon losing organized Atrial Systole, which electrical, LA pressure, and LV volume track changes appear on Wiggers?',
     effectChoices: [
-      'P waves and the LA/JVP "a" wave vanish; LV loses the final ~15–20% active preload kick (mild ↓EDV)',
-      'S2 and the dicrotic notch vanish while all ~80% of passive diastolic filling stops completely',
-      'QRS widens past 180 ms and the LA "v" wave disappears',
-      'Isovolumetric contraction lengthens to 500 ms with doubled Stroke Volume',
+      'P wave and atrial a-wave disappear while passive preload stays mostly intact',
+      'S2 and dicrotic notch disappear while passive diastolic filling ceases',
+      'QRS complex widens substantially and the atrial systolic v-wave vanishes',
+      'Isovolumetric contraction extends sharply while systolic ejection doubles',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -716,10 +735,10 @@ const STEP6_WIGGERS_CASES: PogilCaseConfig[] = [
     compQuestion:
       'Why does passive early filling preserve CO in a compliant young heart, whereas losing atrial systole triggers acute flash pulmonary edema in severe LVH/AS?',
     compChoices: [
-      'Compliant hearts refill ~80% passively; stiff hypertrophied LVs depend heavily on high-pressure late atrial kick to stretch sarcomeres (EDV↓ → ↓↓SV)',
-      'Stiff ventricles have doubled passive compliance so they actually gain EDV during Afib',
-      'Atrial fibrillation triggers immediate mitral valve calcification only in older patients',
-      'Vagal M2 compensation restores the JVP "a" wave without SA node pacing',
+      'Compliant ventricles fill eighty percent passively whereas stiff ones need kick',
+      'Stiff hypertrophied ventricles expand compliance to raise filling passively',
+      'Atrial fibrillation induces acute mitral leaflet calcification in older adults',
+      'Vagal nerve activation restores a normal JVP a-wave despite absent pacing',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -740,10 +759,10 @@ const STEP6_WIGGERS_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Remember that the Aortic valve cannot open until LV pressure rises ABOVE Aortic pressure!',
     effectQuestion: 'Immediately when Aortic Diastolic Pressure jumps from 80 → 105 mmHg, what happens to Phase 2 Isovolumetric Contraction (IVC) and Aortic Valve Opening (AVO)?',
     effectChoices: [
-      'IVC must climb higher and longer before reaching 105 mmHg (delayed AVO), leaving less time/force to eject (higher ESV, smaller SV drop on Volume track)',
-      'Aortic valve snaps open immediately at 40 mmHg, shortening IVC to near zero',
-      'Mitral valve stays open throughout IVC until LV reaches 105 mmHg',
-      'Dicrotic notch disappears because S2 occurs before S1',
+      'IVC lasts longer to reach aortic DBP so ejection ends later at higher ESV',
+      'Aortic valve opens earlier at lower pressure so IVC duration shortens fast',
+      'Mitral valve stays open through IVC until aortic pressure crosses lower',
+      'Dicrotic notch disappears completely as aortic closure precedes S1 sound',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -757,10 +776,10 @@ const STEP6_WIGGERS_CASES: PogilCaseConfig[] = [
       'Over the next several beats, that retained ESV mixes with incoming LA blood during diastole!',
     compQuestion: 'How do Starling preload expansion and sympathetic baroreceptors adapt on subsequent Wiggers cycles?',
     compChoices: [
-      'Retained ESV + venous return raise EDV slightly (Starling stretch) while steeper dP/dt velocity lifts peak systolic pressure to preserve Stroke Volume',
-      'Mitral valve seals shut permanently so EDV drops to 30 mL',
-      'Aortic valve opens during atrial systole to assist emptying',
-      'QRS disappears while T wave precedes P wave',
+      'Retained ESV boosts subsequent EDV so Starling stretch rescues stroke volume',
+      'Mitral valve seals shut across two beats until residual ESV reaches zero',
+      'Venous return shuts down completely so end-diastolic volume drops sharply',
+      'Ejection fraction climbs above ninety percent despite high arterial pressure',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -786,20 +805,20 @@ const STEP7_JVP_S2_CASES: PogilCaseConfig[] = [
     exploreQuestion:
       'Click the a, c, x, v, y buttons above on Baseline Normal JVP: which two landmarks happen while the Tricuspid Valve is CLOSED during systole?',
     exploreChoices: [
-      'The c wave (valve bulge) → x descent (atrial relaxation) → rising v wave (passive venous fill)',
-      'The y descent and a wave occur while aortic valve stays open',
-      'Only the a wave happens during systole after S2',
-      'None — the Tricuspid valve stays wide open throughout ventricular ejection',
+      'The c-wave bulge, x atrial relaxation descent, and rising passive v-wave',
+      'The rapid y-descent drain and a-wave kick during full aortic opening',
+      'Only the prominent late atrial a-wave occurring right after aortic closure',
+      'None because tricuspid leaflets remain open across ventricular systole',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Observed cleanly: During systole (QRS through T), Tricuspid stays closed so RA pressure shows c (bulge), x (relaxation drop), and rising v (venous inflow waiting to open!).',
     effectQuestion:
       'In AV dissociation (Complete Heart Block or VT), why do intermittent giant "Cannon a-waves" spike on the neck JVP?',
     effectChoices: [
-      'The atrium intermittently contracts directly against a CLOSED Tricuspid Valve closed by simultaneous ventricular systole',
-      'Rapid passive filling empties the atrium backward through an open pulmonary valve',
-      'Loss of atrial depolarization abolishes all systolic pressures in the right atrium',
-      'Inspired air forces pulmonary veins to eject blood backward across the aorta',
+      'Right atrium intermittently contracts against a closed tricuspid valve',
+      'Rapid passive venous filling empties backward into pulmonary arteries',
+      'Loss of atrial depolarization abolishes all systolic right pressures',
+      'Deep inspiratory effort drives pulmonary veins backward into neck veins',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -814,10 +833,10 @@ const STEP7_JVP_S2_CASES: PogilCaseConfig[] = [
     compQuestion:
       'How does a leaking Tricuspid Valve reshape the systolic JVP x-descent and v-wave?',
     compChoices: [
-      'Systolic regurgitation obliterates the normal x-descent, fusing c and v into a giant regurgitant c-v systolic wave',
-      'Severe regurgitation deepens the x-descent to −20 mmHg and erases the v wave',
-      'Right ventricular pressure cannot transmit into the right atrium even when the valve leaks',
-      'Inspiration shrinks the regurgitant JVP wave completely to flat baseline',
+      'Regurgitation obliterates the x-descent and merges c and v into one giant wave',
+      'Severe regurgitation deepens the x-descent strongly and eliminates the v-wave',
+      'Ventricular pressure fails to enter the right atrium across open cusps',
+      'Inspiration diminishes regurgitant venous pulses completely back to zero',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -838,10 +857,10 @@ const STEP7_JVP_S2_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Track how negative intrathoracic pressure changes blood return to BOTH ventricles simultaneously.',
     effectQuestion: 'During deep inspiration in a NORMAL heart, why do A2 and P2 separate (physiologic S2 splitting)?',
     effectChoices: [
-      '↑ Venous return to RV delays P2 closure AND ↑ pulmonary venous capacitance lowers LV filling for earlier A2',
-      '↑ Venous return to LV delays A2 closure past P2 while RV empties immediately',
-      'Negative intrathoracic pressure speeds RV contraction so P2 precedes A2 by 60 ms',
-      'Both A2 and P2 delay identically by 50 ms so the gap remains zero',
+      'Higher RV inflow delays P2 closure while pooled lung blood speeds A2',
+      'Higher LV inflow delays A2 closure past P2 while RV empties much sooner',
+      'Negative chest tension accelerates RV systole so P2 closes ahead of A2',
+      'Both semilunar valves delay identically so splitting remains near zero',
     ],
     effectCorrectIndex: 0,
     effectTitle: 'Physiologic S2 Split Unlocked (Inspiration)',
@@ -851,10 +870,10 @@ const STEP7_JVP_S2_CASES: PogilCaseConfig[] = [
       'Now apply that exact inspiration physics to Left Bundle Branch Block (LBBB) or Severe Aortic Stenosis: LV ejection is delayed so on EXPIRATION, A2 closes AFTER P2 (P2 → A2). What happens when the patient INHALES?',
     compQuestion: 'On deep inspiration in LBBB, how does the delayed P2 interact with the already-late A2?',
     compChoices: [
-      'Inspiration delays P2 toward the fixed-late A2, causing P2 and A2 to MERGE (Paradoxical / Reversed splitting)',
-      'Inspiration pushes A2 even later so the gap widens dramatically on inspiration',
-      'Both valves close permanently fixed at 70 ms apart regardless of breathing',
-      'P2 closes before S1 while A2 disappears on inspiration',
+      'Delayed inspiratory P2 moves later into fixed-late A2 so the sounds merge',
+      'Inspiration pushes delayed A2 even later so the gap widens noticeably',
+      'Both semilunar valves close at a fixed wide gap regardless of breath',
+      'Pulmonic closure shifts ahead of S1 while aortic closure falls quiet',
     ],
     compCorrectIndex: 0,
     compTitle: 'Paradoxical S2 Splitting Revealed',
@@ -871,10 +890,10 @@ const STEP7_JVP_S2_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Remember that normal LA pressure exceeds RA pressure, driving continuous L→R shunting.',
     effectQuestion: 'How does baseline left-to-right atrial shunting affect RV volume and P2 timing on EXPIRATION?',
     effectChoices: [
-      'Chronic RV volume overload prolongs RV ejection, pushing P2 noticeably LATER than A2 even during expiration',
-      'Left-to-right shunt drains RV volume, making P2 close before A2 on expiration',
-      'It selectively delays LV ejection so A2 trails P2',
-      'It completely abolishes S1 and S2 intensity without changing timing',
+      'Chronic RV volume overload prolongs ejection so P2 closes late even exhaling',
+      'Left-to-right shunting drains RV volume so P2 precedes A2 during expiration',
+      'Left ventricular ejection slows selectively so A2 always trails P2',
+      'Equal atrial pressures silence both S1 and S2 cleanly without timing shifts',
     ],
     effectCorrectIndex: 0,
     effectTitle: 'Wide Baseline Split on Expiration',
@@ -884,10 +903,10 @@ const STEP7_JVP_S2_CASES: PogilCaseConfig[] = [
       'Now ask what happens when this ASD patient INHALES: systemic venous return to RA rises, proportionately decreasing L → R shunt flow!',
     compQuestion: 'Why does the S2 gap stay FIXED (wide and unchanging) during BOTH inspiration and expiration in an ASD?',
     compChoices: [
-      'Inspiration ↑ systemic RA return but proportionately ↓ L→R shunt across the ASD, keeping total RV volume & P2 delay constant',
-      'The tricuspid valve freezes open during inspiration so P2 occurs at a fixed clock time',
-      'Inspiration reverses the shunt exclusively into the aorta without reaching the lungs',
-      'LBBB always accompanies every ASD to merge S2 on inspiration',
+      'Higher systemic RA return offsets shunt flow so total RV ejection stays constant',
+      'Tricuspid leaflets stay open continuously so pulmonic closing time never shifts',
+      'Inspiration reverses shunt flow into the aorta without entering pulmonary beds',
+      'Left bundle branch block accompanies atrial defects to merge S2 during breathing',
     ],
     compCorrectIndex: 0,
     compTitle: 'Fixed S2 Splitting (Equalized Atrial Volumes)',
@@ -907,19 +926,19 @@ const STEP8_STARLING_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Notice whether losing preload changes the curve itself or moves along the same baseline curve first.',
     exploreQuestion: 'Read the 4 Baseline telemetry cards and Frank-Starling curve above: at Rest (EDV ~123 mL), what happens if preload increases from 100 mL to 140 mL along the blue curve?',
     exploreChoices: [
-      'Stroke Volume rises smoothly along the SAME blue Starling curve (stretch → stronger squeeze) without shifting onto a new curve',
-      'Stroke Volume drops toward 20 mL as sarcomeres tear apart immediately',
-      'The blue curve automatically jumps upward onto the dashed teal hyperdynamic curve',
-      'Ejection Fraction drops to 10% while Heart Rate doubles reflexively',
+      'Stroke volume rises smoothly upward along the existing normal Starling curve',
+      'Stroke volume drops steeply toward twenty as myocardial fibers detach',
+      'Operating curve automatically jumps up onto the hyperdynamic line by itself',
+      'Ejection fraction plunges downward as heart rate doubles immediately',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Exact curve reading: Preload changes slide ALONG a single Frank-Starling curve; positive inotropes/sympathetic drive are required to jump UP onto the dashed teal curve!',
     effectQuestion: 'Before sympathetic nerves fire, what is the immediate PRIMARY shift along the Frank-Starling diagram?',
     effectChoices: [
-      'Slides downward and left ALONG the same normal Frank-Starling curve (↓EDV → ↓sarcomere stretch → ↓SV & ↓CO)',
-      'Shifts the entire Frank-Starling curve upward-left onto a steeper inotropic line',
-      'Pushes EDV rightward past 150 mL while lowering Ejection Fraction to 20%',
-      'Leaves SV unchanged while increasing HR immediately without autonomic input',
+      'Point slides downward and left along the existing Starling curve with lower SV',
+      'Entire Frank-Starling curve shifts upward-left onto a steeper inotropic line',
+      'End-diastolic volume shifts far right while ejection falls under twenty',
+      'Stroke volume stays fixed while resting heart rate climbs spontaneously',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -934,10 +953,10 @@ const STEP8_STARLING_CASES: PogilCaseConfig[] = [
       'Now MAP drops, unloading carotid sinus baroreceptors. How do sympathetic β1 nerves shift the Frank-Starling operating point to defend Cardiac Output?',
     compQuestion: 'How does baroreceptor-driven sympathetic compensation restore CO from this low-preload state?',
     compChoices: [
-      'Positive inotropy shifts the ENTIRE Frank-Starling curve upward-left (↓ESV) + ↑HR raises CO = HR × SV',
-      'Parasympathetic vagal activation drops HR to 45 bpm to allow longer diastolic filling',
-      'Decreased contractility pushes ESV higher until SV falls toward 20 mL',
-      'ANP release dilates veins to reduce EDV even further',
+      'Beta-1 inotropy lifts the Starling curve upward as higher HR defends CO',
+      'Vagal acetylcholine lowers heart rate down to lengthen passive diastole',
+      'Reduced systolic contractility boosts ESV higher to defend forward flow',
+      'Atrial natriuretic peptide dilates leg veins to drop venous return more',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -959,10 +978,10 @@ const STEP8_STARLING_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Track what happens to End-Systolic Volume (ESV) on Beat 1 against higher aortic impedance.',
     effectQuestion: 'On the very first beat against sharply higher Afterload, what is the PRIMARY change in ESV and Stroke Volume?',
     effectChoices: [
-      'Aortic valve closes early against high pressure → ↑ESV remains inside LV → Stroke Volume shrinks',
-      'LV empties faster, dropping ESV to 25 mL and widening Stroke Volume',
-      'End-Diastolic Volume drops immediately on Beat 1 before venous return changes',
-      'Heart rate doubles without any change in ESV or PV loop height',
+      'Aortic valve shuts earlier against high pressure leaving higher ESV and low SV',
+      'Ventricle empties deeper toward low ESV while widening total stroke volume',
+      'End-diastolic volume falls immediately on beat one before return adjusts',
+      'Heart rate doubles reflexively without changing ESV or peak wall pressure',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -976,10 +995,10 @@ const STEP8_STARLING_CASES: PogilCaseConfig[] = [
       'Leftover blood (↑ESV) stays behind and mixes with incoming venous return! What happens over Beats 2–5?',
     compQuestion: 'How does Frank-Starling / Anrep compensation restore Stroke Volume over subsequent beats?',
     compChoices: [
-      'Residual ESV adds to incoming LA blood → ↑EDV stretches sarcomeres along the Starling curve (plus mild ↑inotropy), restoring SV',
-      'Mitral valve permanently closes for 2 cycles until ESV falls back to zero',
-      'Venous return halts completely so EDV shrinks below 70 mL',
-      'Ejection Fraction surges to 95% despite rising aortic pressure',
+      'Retained ESV blends with venous return to raise EDV and restore stroke flow',
+      'Mitral valve stays closed across two beats until residual volume clears',
+      'Venous return stops completely so end-diastolic volume shrinks steeply',
+      'Ejection fraction climbs past ninety percent despite elevated aortic load',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -1003,19 +1022,19 @@ const STEP8_LAPLACE_MANEUVER_CASES: PogilCaseConfig[] = [
     explorePrompt: 'First calculate the acute spike in myocardial wall stress σ BEFORE structural remodeling occurs.',
     exploreQuestion: 'At the Baseline Laplace values above (P = 120 mmHg, r = 2.5 cm, h = 1.0 cm), verify σ = (P × r) ÷ (2 × h):',
     exploreChoices: [
-      'σ = (120 × 2.5) ÷ (2 × 1.0) = 150 — increasing Pressure P or Radius r raises stress, while thickening Wall h lowers stress!',
-      'σ = 600 — thickening wall h makes myocardial wall stress go UP',
-      'σ = 24 — radius r sits in the denominator and reduces stress',
-      'Wall stress depends solely on heart rate and aortic valve area',
+      'Baseline stress equals 150 and rising wall thickness lowers wall tension',
+      'Baseline stress equals 600 and rising wall thickness pushes stress upward',
+      'Baseline stress equals 24 and larger radius r shifts to lower wall tension',
+      'Wall stress tracks strictly with heart rate and valve opening interval',
     ],
     exploreCorrectIndex: 0,
     exploreTakeaway: 'Verified: Because h sits in the denominator of σ = (P·r)/(2h), thickening the wall h is the heart’s main tool to shield individual sarcomeres from high systolic pressure P!',
     effectQuestion: 'Immediately when LV systolic pressure rises from 120 → 180 mmHg (with radius and thickness still unchanged), what happens to Wall Stress σ and myocardial O₂ demand?',
     effectChoices: [
-      'Wall stress σ surges 50% (150 → 225), acutely stressing sarcomeres and raising myocardial O₂ consumption',
-      'Wall stress σ automatically drops by half because higher pressure compresses the wall thicker',
-      'Wall stress stays at 150 unless chamber radius doubles simultaneously',
-      'LV chamber dilates immediately to r = 4.0 cm on beat 1 to cut wall stress',
+      'Myocardial wall stress jumps fifty percent and raises oxygen consumption',
+      'Myocardial wall stress falls by half because pressure compresses walls thick',
+      'Myocardial wall stress stays fixed unless ventricular radius expands first',
+      'Ventricle dilates immediately to wide radius on beat one to cut tension',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -1029,10 +1048,10 @@ const STEP8_LAPLACE_MANEUVER_CASES: PogilCaseConfig[] = [
       'How does the left ventricle structurally remodel over months to bring wall stress σ back down toward normal (129.4) despite persistent P = 180 mmHg?',
     compQuestion: 'Which sarcomere remodeling pattern normalizes σ = (P·r)/(2h) under chronic pressure overload (HTN or Aortic Stenosis)?',
     compChoices: [
-      'Adding sarcomeres IN PARALLEL thickens wall h (Concentric Hypertrophy), normalizing σ at the cost of stiffer diastolic compliance (S4)',
-      'Adding sarcomeres IN SERIES dilates chamber radius r (Eccentric), raising wall stress even further',
-      'Thinning wall h to 0.5 cm lowers systolic tension',
-      'Replacing cardiomyocytes with adipocytes doubles chamber compliance',
+      'Parallel sarcomere addition thickens walls to normalize wall stress at stiff cost',
+      'Series sarcomere addition widens cavity radius to boost forward wall tension',
+      'Reducing ventricular wall thickness down by half lowers systolic peak tension',
+      'Replacing stressed cardiomyocytes with adipocytes doubles chamber compliance',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -1053,10 +1072,10 @@ const STEP8_LAPLACE_MANEUVER_CASES: PogilCaseConfig[] = [
     explorePrompt: 'Think first about how high intrathoracic pressure affects the thin-walled venae cavae returning blood to the heart.',
     effectQuestion: 'What is the immediate PRIMARY hemodynamic effect of high intrathoracic pressure during Valsalva Phase II?',
     effectChoices: [
-      'Compresses venae cavae → sharp ↓ Venous Return (↓EDV, narrow PV loop, ↓SV & ↓MAP)',
-      'Squeezes legs to surge venous return rightward above 150 mL EDV',
-      'Raises systemic TPR directly by 50% without touching preload',
-      'Stops LV diastole selectively on the right ventricle only',
+      'Compresses thoracic veins to slash venous return, EDV, SV, and MAP',
+      'Squeezes leg capacitance vessels to boost preload rightward past rest',
+      'Raises systemic arteriolar resistance sharply without lowering filling',
+      'Selective blockade drops right ventricular filling while preserving LV',
     ],
     effectCorrectIndex: 0,
     effectArrows: [
@@ -1070,10 +1089,10 @@ const STEP8_LAPLACE_MANEUVER_CASES: PogilCaseConfig[] = [
       'Dropping Stroke Volume and pulse pressure unloads carotid sinus (CN IX) & aortic arch (CN X) baroreceptors! Predict BOTH the autonomic reflex AND what happens to an HCM murmur.',
     compQuestion: 'How do baroreceptors compensate, and why does a Valsalva maneuver selectively LOUDEN Hypertrophic Cardiomyopathy (HCM) systolic murmurs?',
     compChoices: [
-      '↓CN IX/X firing triggers ↑sympathetic HR (96 bpm) + ↑inotropy; a smaller LV pulls septum closer to the mitral leaflet (↑HCM obstruction)',
-      '↑CN IX/X firing causes vagal bradycardia (52 bpm) and widens the LV outflow tract (↓HCM murmur)',
-      'ANP release expands EDV back to 140 mL, making aortic stenosis murmurs louder',
-      'Lower preload silences all heart murmurs uniformly including HCM',
+      'Sympathetic baroreflex raises HR while small LV cavity intensifies HCM',
+      'Parasympathetic reflex slows HR while wide LV cavity softens HCM flow',
+      'Atrial natriuretic peptide expands EDV so aortic stenosis becomes louder',
+      'Lower ventricular preload silences every systolic ejection murmur alike',
     ],
     compCorrectIndex: 0,
     compArrows: [
@@ -1101,10 +1120,10 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'Why is the normal Left Ventricle myocardial wall ~3× thicker than the Right Ventricle even though both ventricles pump the same ~5 L/min Cardiac Output?',
     choices: [
-      'The systemic body circuit has far higher vascular resistance (~120/80 mmHg) than the low-resistance pulmonary circuit (~25/10 mmHg)',
-      'The Left Ventricle pumps 3× larger Stroke Volume per beat than the Right Ventricle',
-      'Pulmonary veins carry blood faster than the aorta due to 1/r⁴ narrowing',
-      'Only the Left Ventricle receives coronary perfusion during systole',
+      'Systemic circuit has higher vascular resistance than the low-resistance lungs',
+      'Left ventricle pumps triple the resting stroke volume of the right side',
+      'Pulmonary veins carry blood faster due to steep downstream narrowing',
+      'Left ventricle receives complete coronary perfusion throughout systole',
     ],
     correctIndex: 0,
     explanation: 'Series circuits push identical Cardiac Output (~5 L/min) through both pumps; thick LV myocardium generates high systemic pressure against body arteriolar TPR.',
@@ -1112,10 +1131,10 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'Across which vascular segment is blood flow VELOCITY (v = Q / A) slowest to permit complete gas and nutrient exchange?',
     choices: [
-      'Aorta',
-      'Systemic Arterioles',
-      'Systemic Capillaries (highest total cross-sectional area ~4,500 cm²)',
-      'Inferior Vena Cava',
+      'Systemic aorta',
+      'Leg arterioles',
+      'Capillary beds',
+      'Inferior cava',
     ],
     correctIndex: 2,
     explanation: 'Because Q = v × A and total capillary cross-sectional area (~4,500 cm²) dwarfs all other segments, velocity slows to ~0.05 cm/s inside capillaries!',
@@ -1123,10 +1142,10 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'Unlike systemic beds (heart, brain, skeletal muscle) which vasodilate during hypoxia, how do pulmonary arterioles respond to local alveolar hypoxia?',
     choices: [
-      'Vasodilate further via nitric oxide surge',
-      'Vasoconstrict (Hypoxic Pulmonary Vasoconstriction) to shunt blood away toward well-ventilated alveoli',
-      'Shut down venous return to the Left Atrium entirely',
-      'Increase left ventricular wall thickness within seconds',
+      'Vasodilate briskly via nitric oxide and adenosine surge',
+      'Vasoconstrict locally to shunt blood toward well-aerated units',
+      'Block pulmonary venous return into the left atrium completely',
+      'Thicken smooth muscle walls acutely within thirty seconds',
     ],
     correctIndex: 1,
     explanation: 'Pulmonary arterioles constrict in response to low alveolar O₂ to preserve V/Q matching locally — and cause Pulmonary HTN / Cor Pulmonale when hypoxia is global (COPD/OSA).',
@@ -1134,10 +1153,10 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'A patient with 3rd-degree AV block (atria and ventricles beating asynchronously) exhibits intermittent towering spikes on neck JVP inspection. What causes these "Cannon a-waves"?',
     choices: [
-      'Right atrium contracts directly against a closed Tricuspid valve during simultaneous ventricular systole',
-      'Mitral valve opens earlier than S2 in mitral stenosis',
-      'Loss of atrial kick abolishes all venous waves completely',
-      'Severe inspiration collapses the internal jugular vein',
+      'Right atrium contracts directly against a closed tricuspid valve',
+      'Mitral leaflets snap open early during ventricular relaxation',
+      'Atrial fibrillation eliminates coordinated P-wave contractions',
+      'Deep inspiration collapses thoracic internal jugular venous flow',
     ],
     correctIndex: 0,
     explanation: 'During AV dissociation, occasional atrial contractions occur while RV systole holds the Tricuspid valve shut — blasting pressure up the internal jugular vein.',
@@ -1150,17 +1169,17 @@ const ORIENT_QUIZ: Array<{
   },
   {
     prompt: 'Parasympathetic vagal stimulation (ACh on M2 receptors) slows SA nodal firing rate primarily by decreasing which current during Phase 4?',
-    choices: ['Fast Na⁺ current (I_Na)', 'Funny Na⁺ current (I_f) + ↑ I_K,ACh K⁺ efflux', 'SERCA Ca²⁺ uptake', 'Delayed rectifier I_Kr'],
+    choices: ['Fast inward sodium current', 'Funny current and K+ efflux', 'SERCA calcium pump uptake', 'Delayed rectifier K+ flow'],
     correctIndex: 1,
     explanation: 'M2 Gi activation lowers cAMP (reducing Phase 4 I_f & Ca²⁺ influx) and opens K⁺_ACh channels, hyperpolarizing the SA node.',
   },
   {
     prompt: 'How does Digoxin increase myocardial contractility (positive inotropy)?',
     choices: [
-      'Directly activates β1 Gs receptors',
-      'Inhibits Na⁺/K⁺-ATPase, reducing Ca²⁺ extrusion via Na⁺/Ca²⁺ exchanger (NCX)',
-      'Opens L-type Ca²⁺ channels directly in Phase 0',
-      'Blocks SERCA ATPase uptake into the SR',
+      'Directly activates myocardial beta-1 Gs-coupled receptors',
+      'Inhibits Na/K ATPase and slows calcium export through NCX',
+      'Opens voltage-gated L-type calcium channels during Phase 0',
+      'Blocks SERCA reuptake pumps inside sarcoplasmic reticulum',
     ],
     correctIndex: 1,
     explanation: 'Pump inhibition raises intracellular [Na⁺], slowing Na⁺-driven Ca²⁺ export via NCX so more Ca²⁺ is stored in the SR by SERCA.',
@@ -1186,10 +1205,10 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'On a Guyton venous return curve, acute hemorrhage shifts Mean Systemic Filling Pressure (P_msf) and Cardiac Output in which direction?',
     choices: [
-      'P_msf↑ and CO↑',
-      'P_msf↓ (curve shifts left) → VR↓ and CO↓',
-      'P_msf unchanged, CO curve shifts up',
-      'P_msf↓ and P_RA↑',
+      'Mean filling pressure rises with higher flow',
+      'Mean filling pressure drops and curve shifts left',
+      'Mean filling stays unchanged as output climbs up',
+      'Mean filling drops while atrial pressure climbs',
     ],
     correctIndex: 1,
     explanation: 'Lower stressed venous volume shifts the Venous Return curve parallel left (lower P_msf), lowering both P_RA and equilibrium CO.',
@@ -1197,10 +1216,10 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'With an arteriovenous (AV) fistula lowering systemic TPR sharply, how do the Guyton curves reach a new steady state?',
     choices: [
-      'Both CO curve shifts UP and VR slope steepens clockwise around P_msf → high CO',
-      'VR curve shifts left toward lower P_msf → low CO',
-      'P_RA drops to −2 mmHg with zero flow change',
-      'Aortic closure time halves without CO change',
+      'CO curve shifts up while VR curve pivots steeper',
+      'VR curve shifts left toward low filling pressure',
+      'Right atrial pressure drops without output shifts',
+      'Aortic valve closure time halves at baseline flow',
     ],
     correctIndex: 0,
     explanation: 'Low TPR reduces LV afterload (CO curve up) and lowers resistance to venous return (steeper VR slope around constant P_msf), producing high-output CO.',
@@ -1208,10 +1227,10 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'According to the Law of Laplace (σ = P·r / 2h), why does chronic severe systemic hypertension cause Concentric LV Hypertrophy?',
     choices: [
-      'Adding sarcomeres in series increases radius r',
-      'Adding sarcomeres in parallel thickens wall h to normalize wall stress σ against high P',
-      'Decreasing contractility reduces systolic wall tension',
-      'Expanding chamber volume decreases afterload',
+      'Series sarcomere assembly widens cavity radius',
+      'Parallel sarcomere assembly thickens wall h',
+      'Reduced systolic inotropy lowers wall stress',
+      'Chamber volume expansion cuts systolic pressure',
     ],
     correctIndex: 1,
     explanation: 'Higher intracavitary pressure P drives parallel sarcomere deposition, increasing wall thickness h to bring σ = P·r / (2h) back toward normal.',
@@ -1219,33 +1238,33 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'Why is the Left Ventricle most vulnerable to subendocardial ischemia during severe tachycardia?',
     choices: [
-      'Coronary extraction O₂ saturates at 25%',
-      'Diastolic duration (especially diastasis) shortens first, cutting left coronary filling time',
-      'Systolic LV compression pushes more blood through subendocardial vessels',
-      'Sympathetic β1 stimulation constricts epicardial coronaries via M2',
+      'Myocardial oxygen extraction saturates near one fourth',
+      'Diastolic duration compresses and slashes fill time',
+      'Systolic squeeze pushes flow into subendocardium',
+      'Beta-1 sympathetic tone constricts epicardial vessels',
     ],
     correctIndex: 1,
     explanation: 'LCA perfusion depends on diastole; high HR compresses diastole disproportionately while increasing myocardial O₂ demand.',
   },
   {
     prompt: 'Which coronary artery perfusion occurs more evenly across BOTH systole and diastole at normal pulmonary pressures?',
-    choices: ['Left Anterior Descending (LAD)', 'Left Circumflex (LCx)', 'Right Coronary Artery (RCA)', 'Left Main Stem'],
+    choices: ['Left anterior descending', 'Left circumflex artery', 'Right coronary artery', 'Left main stem trunk'],
     correctIndex: 2,
     explanation: 'Because RV systolic pressure (~25 mmHg) stays well below aortic systolic pressure (~120 mmHg), RCA continues perfusing during systole.',
   },
   {
     prompt: 'Moving counter-clockwise around the PV loop, which corner marks Mitral Valve Closure (S1) at End-Diastolic Volume (EDV)?',
-    choices: ['Top-Left corner', 'Bottom-Left corner', 'Bottom-Right corner', 'Top-Right corner'],
+    choices: ['Top-left corner', 'Bottom-left corner', 'Bottom-right corner', 'Top-right corner'],
     correctIndex: 2,
     explanation: 'Filling finishes at the Bottom-Right corner (maximum volume = EDV) when LV pressure exceeds LA pressure to close the Mitral valve (S1).',
   },
   {
     prompt: 'On the JVP / LA pressure tracing, why does the "c" wave appear during Isovolumetric Contraction?',
     choices: [
-      'Atrial kick right after the P wave',
-      'Rising ventricular pressure bulges the closed tricuspid/mitral valve upward into the atrium',
-      'Passive ventricular filling after MVO',
-      'Dicrotic recoil of the aortic valve',
+      'Active atrial contraction immediately after the P wave',
+      'Closed AV cusps bulging upward as LV pressure spikes',
+      'Rapid passive ventricular inflow right after valve open',
+      'Dicrotic elastic recoil of the closing aortic leaflets',
     ],
     correctIndex: 1,
     explanation: 'Sudden ventricular contraction pushes the closed AV leaflets slightly backward into the atria during IVC.',
@@ -1253,10 +1272,10 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'Which auscultation finding characterizes Paradoxical (Reversed) S2 splitting in Left Bundle Branch Block (LBBB)?',
     choices: [
-      'A2 closes before P2 during inspiration only',
-      'Delayed LV ejection places A2 AFTER P2 on expiration; splitting narrows/merges on inspiration',
-      'Wide fixed gap unaffected by breathing',
-      'Early opening snap after A2',
+      'A2 closes ahead of P2 exclusively during inspiration',
+      'Delayed A2 follows P2 at rest and merges inhaling',
+      'Wide split stays constant across the breath cycle',
+      'Sharp opening snap occurs right after aortic click',
     ],
     correctIndex: 1,
     explanation: 'Delayed A2 sits past P2 at rest; during inspiration P2 delays into A2 so the two sounds merge into a single S2.',
@@ -1264,17 +1283,17 @@ const ORIENT_QUIZ: Array<{
   {
     prompt: 'After a pure α1-agonist (Phenylephrine) bolus raises MAP acutely, how does the carotid sinus baroreceptor reflex alter heart rate?',
     choices: [
-      '↓ CN IX firing → sympathetic tachycardia',
-      '↑ CN IX firing → medulla activates vagal CN X → reflex bradycardia',
-      '↑ renin secretion raising heart rate',
-      'Bainbridge reflex overrides baroreceptors',
+      'Reduced CN IX activity triggers sympathetic tachycardia',
+      'Increased CN IX activity triggers vagal bradycardia',
+      'Elevated renin release drives rapid reflex tachycardia',
+      'Bainbridge stretch overrides carotid sinus feedback',
     ],
     correctIndex: 1,
     explanation: 'High MAP stretches the carotid sinus (CN IX) → NTS activates vagal output (CN X) to SA/AV nodes → reflex bradycardia.',
   },
   {
     prompt: 'Which bedside maneuver increases BOTH Preload (EDV) and Afterload (TPR), softening HCM murmurs while louder AS/MR/AR?',
-    choices: ['Valsalva Strain', 'Standing', 'Rapid Squatting', 'Nitroglycerin'],
+    choices: ['Valsalva strain', 'Rapid standing', 'Rapid squatting', 'Nitroglycerin'],
     correctIndex: 2,
     explanation: 'Squatting compresses leg veins (↑ venous return) and femoral arteries (↑ TPR).',
   },
@@ -1630,29 +1649,32 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
         aria-label="Left vs Right Coronary Blood Flow across Systole and Diastole"
       >
         <rect x={xOf(avoU)} y={padT} width={xOf(avcU) - xOf(avoU)} height={ph} fill="rgba(220, 38, 38, 0.08)" />
-        <text x={(xOf(avoU) + xOf(avcU)) * 0.5} y={padT + 12} fontSize="8" fontWeight="700" fill="#DC2626" textAnchor="middle">
-          Systole ({Math.round((avcU - avoU) * 100)}%)
-        </text>
-        <text x={(xOf(avcU) + xOf(1)) * 0.5} y={padT + 12} fontSize="8" fontWeight="700" fill="#0D9488" textAnchor="middle">
-          Diastole ({Math.round((1 - avcU) * 100)}%)
-        </text>
         <line x1={padL} y1={padT + ph} x2={padL + pw} y2={padT + ph} stroke="var(--text-muted, #64748B)" strokeWidth="1.2" />
         {showGhost && (
           <path d={baseLcaPath} fill="none" stroke="rgba(148, 163, 184, 0.72)" strokeWidth="1.6" strokeDasharray="3 3" />
         )}
         <path d={rcaPath} fill="none" stroke="#0D9488" strokeWidth="2" strokeDasharray="4 3" />
         <path d={lcaPath} fill="none" stroke="#DC2626" strokeWidth="2.5" />
+
+        {/* Top Layer Labels */}
+        <text x={(xOf(avoU) + xOf(avcU)) * 0.5} y={padT + 12} fontSize="8" fontWeight="700" fill="#DC2626" textAnchor="middle" className="svg-halo-text">
+          Systole ({Math.round((avcU - avoU) * 100)}%)
+        </text>
+        <text x={(xOf(avcU) + xOf(1)) * 0.5} y={padT + 12} fontSize="8" fontWeight="700" fill="#0D9488" textAnchor="middle" className="svg-halo-text">
+          Diastole ({Math.round((1 - avcU) * 100)}%)
+        </text>
         <text
           x={padL + pw - 6}
-          y={yOf(activeCoronaryFlow[activeCoronaryFlow.length - 1].lcaRel) - 5}
+          y={Math.max(padT + 12, yOf(activeCoronaryFlow[activeCoronaryFlow.length - 1].lcaRel) - 5)}
           fontSize="8"
           fontWeight="800"
           fill="#DC2626"
           textAnchor="end"
+          className="svg-halo-text"
         >
           LCA (HR {coronarySim.metrics.hrBpm})
         </text>
-        <text x={padL + 6} y={yOf(activeCoronaryFlow[0].rcaRel) - 6} fontSize="8" fontWeight="800" fill="#0D9488">
+        <text x={padL + 6} y={Math.max(padT + 12, yOf(activeCoronaryFlow[0].rcaRel) - 6)} fontSize="8" fontWeight="800" fill="#0D9488" className="svg-halo-text">
           RCA
         </text>
         <text x={padL + pw / 2} y={13} fontSize="9.2" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
@@ -1770,35 +1792,45 @@ export const CycleOrientationModule: React.FC<CycleOrientationModuleProps> = ({ 
           <div className="guided-prompt-box">
             <strong>Step 2 · Core Physiology Principles (From Spark to Contraction):</strong>
             <p>
-              Click through the 4 plain-English building blocks below to see how an electrical wave triggers calcium release
-              and mechanical squeeze — then reason through how drugs &amp; nerves alter the resting action potentials!
+              Use the 4 phase tabs below to highlight each stage directly on the Ventricular and SA Pacemaker Action
+              Potential tracings, then reason through how drugs and autonomic nerves alter them below.
             </p>
           </div>
 
-          {(!pogilDiscoveryMode || completed.includes(1)) && (
-            <div className="zero-primer-grid">
-              {HEARTBEAT_ZERO_PRIMER.map((item, idx) => (
+          <div className="module-stack" style={{ gap: 8 }}>
+            <div className="pill-tabs compact" role="tablist" aria-label="Highlight core physiology stages on action potential curves">
+              {STEP2_PRINCIPLE_TABS.map((tabItem, idx) => (
                 <button
-                  key={item.step}
+                  key={tabItem.short}
                   type="button"
-                  className={`dir-rule-card primer-btn ${primerStep === idx ? 'is-focused' : ''}`}
+                  role="tab"
+                  aria-selected={primerStep === idx}
+                  className={`pill-tab ${primerStep === idx ? 'active' : ''}`}
                   onClick={() => setPrimerStep(idx)}
                 >
-                  <span className="badge badge-blue" style={{ alignSelf: 'flex-start' }}>
-                    {item.step}
-                  </span>
-                  <strong style={{ marginTop: 4 }}>{item.title}</strong>
-                  <span>{item.detail}</span>
+                  {tabItem.short}
                 </button>
               ))}
             </div>
-          )}
+
+            <div className="teaching-callout neutral">
+              {!pogilDiscoveryMode || completed.includes(1) ? (
+                <>
+                  <strong>{HEARTBEAT_ZERO_PRIMER[primerStep].title}</strong>
+                  <p>{HEARTBEAT_ZERO_PRIMER[primerStep].detail}</p>
+                </>
+              ) : (
+                <p>{STEP2_PRINCIPLE_TABS[primerStep].orient}</p>
+              )}
+            </div>
+          </div>
 
           <CardiacActionPotentialLab
             perturbation={apPerturbation}
             onSelectPerturbation={setApPerturbation}
             readOnly={pogilDiscoveryMode ? !step2SandboxOpen : false}
             hideAnnotations={pogilDiscoveryMode && step2Stage === 'baseline' && !step2SandboxOpen}
+            highlightPrinciple={primerStep}
           />
 
           <PogilLessonFlow

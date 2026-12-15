@@ -113,15 +113,9 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
               strokeLinecap="round"
               opacity="0.82"
             />
-            <text x="196" y="30" fontSize="7.8" fontWeight="800" fill="#DC2626" textAnchor="middle">
-              Aorta → Systemic Body
-            </text>
 
             {/* SVC / IVC Return (Top-left) */}
-            <path d="M 68 32 L 76 92" fill="none" stroke="#2563EB" strokeWidth="11" strokeLinecap="round" opacity="0.82" />
-            <text x="58" y="29" fontSize="7.8" fontWeight="800" fill="#2563EB" textAnchor="middle">
-              SVC / IVC
-            </text>
+            <path d="M 68 38 L 76 92" fill="none" stroke="#2563EB" strokeWidth="11" strokeLinecap="round" opacity="0.82" />
 
             {/* Pulmonary Artery to Lungs */}
             <path
@@ -143,12 +137,6 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
               stroke="#0D9488"
               strokeWidth="1.8"
             />
-            <text x="277" y="64" fontSize="8.4" fontWeight="800" fill="#0D9488" textAnchor="middle">
-              LUNGS
-            </text>
-            <text x="277" y="76" fontSize="7.2" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="middle">
-              Gas Exchange
-            </text>
 
             {/* Pulmonary Veins from Lungs to LA */}
             <path d="M 264 86 Q 256 108 232 108" fill="none" stroke="#DC2626" strokeWidth="7" strokeLinecap="round" opacity="0.8" />
@@ -163,12 +151,6 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
 
             {/* Right Atrium */}
             <ellipse cx="96" cy="110" rx="24" ry="20" fill="rgba(37, 99, 235, 0.24)" stroke="#2563EB" strokeWidth="1.8" />
-            <text x="96" y="109" fontSize="9" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
-              RA
-            </text>
-            <text x="96" y="120" fontSize="7" fontWeight="700" fill="#2563EB" textAnchor="middle">
-              SA Node
-            </text>
 
             {/* Right Ventricle (thinner free wall!) */}
             <path
@@ -177,18 +159,9 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
               stroke="#2563EB"
               strokeWidth="1.8"
             />
-            <text x="118" y="186" fontSize="9.5" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
-              RV
-            </text>
-            <text x="118" y="198" fontSize="7" fontWeight="700" fill="#2563EB" textAnchor="middle">
-              {pogilDiscovery ? '~4 mm wall' : 'Thin (~4mm)'}
-            </text>
 
             {/* Left Atrium */}
             <ellipse cx="212" cy="108" rx="24" ry="19" fill="rgba(220, 38, 38, 0.22)" stroke="#DC2626" strokeWidth="1.8" />
-            <text x="212" y="111" fontSize="9" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
-              LA
-            </text>
 
             {/* Left Ventricle (thick muscular wall!) */}
             <path
@@ -197,17 +170,46 @@ export const CardiacAnatomyExplorer: React.FC<CardiacAnatomyExplorerProps> = ({
               stroke="#DC2626"
               strokeWidth="2.8"
             />
-            <text x="204" y="186" fontSize="9.5" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle">
-              LV
-            </text>
-            <text x="204" y="198" fontSize="7" fontWeight="700" fill="#DC2626" textAnchor="middle">
-              {pogilDiscovery ? '~12 mm wall' : 'Thick (~12mm)'}
-            </text>
 
             {/* Septum + Conduction Bundle Highlight */}
             <path d="M 156 126 L 164 232" stroke="#D97706" strokeWidth="3.2" strokeDasharray="3 2" opacity="0.85" />
             <circle cx="152" cy="128" r="4.5" fill="#D97706" stroke="#FFFFFF" strokeWidth="1" />
-            <text x="160" y="256" fontSize="7.4" fontWeight="700" fill="#D97706" textAnchor="middle">
+
+            {/* All Labels Rendered on Top Layer (after all vessel/chamber/septum strokes) */}
+            <text x="196" y="29" fontSize="7.8" fontWeight="800" fill="#DC2626" textAnchor="middle" className="svg-halo-text">
+              Aorta → Systemic Body
+            </text>
+            <text x="58" y="29" fontSize="7.8" fontWeight="800" fill="#2563EB" textAnchor="middle" className="svg-halo-text">
+              SVC / IVC
+            </text>
+            <text x="277" y="64" fontSize="8.4" fontWeight="800" fill="#0D9488" textAnchor="middle" className="svg-halo-text">
+              LUNGS
+            </text>
+            <text x="277" y="76" fontSize="7.2" fontWeight="700" fill="var(--text-muted, #64748B)" textAnchor="middle" className="svg-halo-text">
+              Gas Exchange
+            </text>
+            <text x="96" y="109" fontSize="9" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle" className="svg-halo-text">
+              RA
+            </text>
+            <text x="96" y="120" fontSize="7" fontWeight="700" fill="#2563EB" textAnchor="middle" className="svg-halo-text">
+              SA Node
+            </text>
+            <text x="118" y="186" fontSize="9.5" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle" className="svg-halo-text">
+              RV
+            </text>
+            <text x="118" y="198" fontSize="7" fontWeight="700" fill="#2563EB" textAnchor="middle" className="svg-halo-text">
+              {pogilDiscovery ? '~4 mm wall' : 'Thin (~4mm)'}
+            </text>
+            <text x="212" y="111" fontSize="9" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle" className="svg-halo-text">
+              LA
+            </text>
+            <text x="204" y="186" fontSize="9.5" fontWeight="800" fill="var(--text, #0F172A)" textAnchor="middle" className="svg-halo-text">
+              LV
+            </text>
+            <text x="204" y="198" fontSize="7" fontWeight="700" fill="#DC2626" textAnchor="middle" className="svg-halo-text">
+              {pogilDiscovery ? '~12 mm wall' : 'Thick (~12mm)'}
+            </text>
+            <text x="160" y="256" fontSize="7.4" fontWeight="700" fill="#D97706" textAnchor="middle" className="svg-halo-text">
               Interventricular Septum (SA → AV → His-Purkinje)
             </text>
 
