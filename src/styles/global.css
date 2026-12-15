@@ -3622,3 +3622,89 @@ svg.unit-circle-svg {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================================
+   FROM-ZERO STAGE 1 ORIENTATION LABS (ANATOMY, FLOW, REGULATION, JVP)
+   ========================================================================= */
+
+.anatomy-grid,
+.vessel-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.95fr) minmax(0, 1.2fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.zero-primer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.primer-btn {
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.primer-btn:hover {
+  border-color: var(--accent-blue);
+}
+
+.primer-btn.is-focused {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.16);
+}
+
+.primer-btn > strong {
+  display: block;
+}
+
+.organ-pills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.organ-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.organ-status-badge.is-dilate {
+  background: rgba(13, 148, 136, 0.15);
+  color: #0d9488;
+}
+
+.organ-status-badge.is-constrict {
+  background: rgba(220, 38, 38, 0.15);
+  color: #dc2626;
+}
+
+.baro-relay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.jvp-explorer-card {
+  padding: 4px 0;
+}
+
+@media (max-width: 960px) {
+  .anatomy-grid,
+  .vessel-lab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .baro-relay-grid {
+    grid-template-columns: 1fr;
+  }
+}

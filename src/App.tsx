@@ -23,7 +23,7 @@ interface StageDef {
 }
 
 const STAGES: StageDef[] = [
-  { id: 'orientation', num: '01', label: 'Physiology Foundations', desc: 'POGIL: APs, Guyton, Starling & Cycle' },
+  { id: 'orientation', num: '01', label: 'Physiology Foundations', desc: 'Anatomy, Flow, PV, Wiggers, JVP & Starling' },
   { id: 'drill', num: '02', label: 'Step 1 Physiology Drills', desc: 'Inspect, Arrows & Formulas' },
   { id: 'atlas', num: '03', label: 'Pathology Atlas', desc: 'Reason, Define Changes & Memory Hooks' },
   { id: 'murmurs', num: '04', label: 'Heart Sounds & Murmurs', desc: 'Locations, Maneuvers & Hooks' },
